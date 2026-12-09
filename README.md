@@ -83,7 +83,9 @@ the cost estimate; it changes rebate eligibility.
    with the BLS May 2025 median annual wage for SOC 49-9021 and the URL you read.
 2. Add each state and utility program to `data/incentives.ts`. Use the
    publisher's own wording in `amountLabel`. Set `status` to `open`, `closed`,
-   `paused` or `not_launched`. Add `source` and `checkedAt`.
+   `paused` or `not_launched`. Add `source` and `checkedAt`. Set a per-ton
+   `cap` only when the publisher states one; omit it when they publish no cap
+   (Xcel Energy does not), and the project cost is then the only limit.
 3. Put programs that pay for the same measure in the same `group`. Only the
    largest applicable one is counted, because stacking rules are unverified.
 4. Check `/heat-pump-cost-data` and the calculator with a real ZIP.
@@ -144,6 +146,9 @@ We read these pages on **2026-12-09**:
 - Consumers Energy and DTE heat pump rebates in Michigan.
 - California Energy Commission IRA rebate page (HEEHRA Phase I fully reserved).
 - Colorado Energy Office heat pump tax credit and single-family HEAR pages.
+- Xcel Energy's 2026 Colorado residential rebate summary, effective Oct 1, 2026
+  (per-ton heat pump amounts, the natural gas bonus, and the Dec 31, 2026
+  invoice deadline), plus the Xcel Colorado heat pump page.
 - Michigan EGLE MiHER pages (amounts, income tiers, district suspension).
 - DTE Energy heat pump rebates.
 - NEEP market assessment Table 8 (installed costs).
@@ -155,7 +160,6 @@ We read these pages on **2026-12-09**:
 
 Also shown on `/heat-pump-cost-data`. Full list in `lib/unverified.ts`:
 
-- Xcel Energy Colorado heat pump amounts (script-loaded; PDF would not extract).
 - Whether each state has applied DOE Program Notice 26-2 (no fuel-switching).
 - TECH Clean California San Fernando Valley amounts and ZIP list.
 - Any consumer HOMES rebate in New York.
