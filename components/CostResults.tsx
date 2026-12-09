@@ -1,0 +1,312 @@
+import Link from "next/link";
+import { SourceLine } from "@/components/SourceLine";
+import { COST_MODEL, sizeWarning } from "@/data/costs";
+import {
+  FEDERAL_TAX_CREDIT,
+  type HeatingFuel,
+  type IncomeTier,
+} from "@/data/incentives";
+import { usd } from "@/data/sources";
+import {
+  fuelLabel,
+  tierLabel,
+  type CostEstimate,
+  type IncentiveOutcome,
+} from "@/lib/calculator";
+import type { StateCode } from "@/data/states";
+
+export type Result = {
+  zip: string;
+  state: StateCode;
+  stateName: string;
+  tons: number;
+  fuel: HeatingFuel;
+  replacing: boolean;
+  income: IncomeTier;
+  estimate: CostEstimate;
+  outcome: IncentiveOutcome;
+};
+
+export function Results({ result }: { result: Result }) {
+  const { estimate, outcome } = result;
+  const netAverage = Math.max(0, estimate.average - outcome.total);
+  const netLow = Math.max(0, estimate.low - outcome.total);
+  const netHigh = Math.max(0, estimate.high - outcome.total);
+  const warning = sizeWarning(estimate.tons);
+
+  return (
+    <section aria-labelledby="results-heading" className="space-y-4">
+      <h2 id="results-heading" className="text-xl font-bold">
+        Your estimate
+      </h2>
+
+      {warning ? (
+        <div
+          role="note"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          <p className="font-semibold">Outside our published range</p>
+          <p className="mt-1">{warning}</p>
+        </div>
+      ) : null}
+
+      <div className="rounded-xl border border-[var(--color-line)] bg-white p-4 sm:p-5">
+        <p className="text-sm text-neutral-600">
+          {result.stateName} · ZIP {result.zip} · {estimate.tons}-ton system ·{" "}
+          {fuelLabel(result.fuel)} · {tierLabel(result.income)}
+        </p>
+        <p className="mt-2 text-sm font-medium">Estimated net cost</p>
+        <p className="text-4xl font-bold tabular-nums tracking-tight">
+          {usd(netAverage)}
+        </p>
+        <p className="mt-1 text-sm text-neutral-600">
+          Range {usd(netLow)} to {usd(netHigh)} after {usd(outcome.total)} in
+          rebates we can calculate. This is an estimate, not a quote.
+        </p>
+        <p className="mt-3 rounded-lg bg-[var(--color-accent-soft)] p-3 text-sm">
+          <span className="font-semibold tabular-nums">{usd(estimate.average)}</span>{" "}
+          average installed cost −{" "}
+          <span className="font-semibold tabular-nums">{usd(outcome.total)}</span>{" "}
+          rebates ={" "}
+          <span className="font-semibold tabular-nums">{usd(netAverage)}</span> net.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-[var(--color-line)] bg-white">
+        <div className="border-b border-[var(--color-line)] p-4">
+          <h3 className="text-base font-semibold">How we get the installed cost</h3>
+          <p className="mt-1 text-xs text-neutral-500">
+            Each step is shown so you can check the arithmetic.
+          </p>
+        </div>
+        <ol>
+          {estimate.steps.map((step) => (
+            <li
+              key={step.key}
+              className="border-b border-[var(--color-line)] p-4 last:border-b-0"
+            >
+              <p className="text-sm font-medium">{step.label}</p>
+              <p className="mt-1 text-xs text-neutral-500">{step.detail}</p>
+              <dl className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-neutral-50 p-2">
+                <div>
+                  <dt className="text-xs text-neutral-500">Low</dt>
+                  <dd className="text-sm tabular-nums">{usd(step.low)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-neutral-500">Average</dt>
+                  <dd className="text-sm font-medium tabular-nums">
+                    {usd(step.average)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-neutral-500">High</dt>
+                  <dd className="text-sm tabular-nums">{usd(step.high)}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ol>
+        <div className="border-y-2 border-neutral-300 bg-neutral-50 p-4">
+          <p className="text-sm font-semibold">Estimated installed cost</p>
+          <dl className="mt-2 grid grid-cols-3 gap-2">
+            <div>
+              <dt className="text-xs text-neutral-500">Low</dt>
+              <dd className="font-semibold tabular-nums">{usd(estimate.low)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-neutral-500">Average</dt>
+              <dd className="font-semibold tabular-nums">{usd(estimate.average)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-neutral-500">High</dt>
+              <dd className="font-semibold tabular-nums">{usd(estimate.high)}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="p-3">
+          <SourceLine
+            source={COST_MODEL.sources.base}
+            checkedAt={COST_MODEL.checkedAt}
+          />
+          <SourceLine
+            source={COST_MODEL.sources.laborShare}
+            checkedAt={COST_MODEL.checkedAt}
+          />
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-[var(--color-line)] bg-white">
+        <div className="border-b border-[var(--color-line)] p-4">
+          <h3 className="text-base font-semibold">Federal tax credit</h3>
+          <p className="mt-1 text-sm">
+            <span className="font-semibold">{usd(0)}</span> for a 2026 installation.
+          </p>
+          <p className="mt-1 text-sm text-neutral-600">{FEDERAL_TAX_CREDIT.amountLabel}</p>
+          <p className="mt-2 text-sm text-neutral-600">
+            {FEDERAL_TAX_CREDIT.statusNote}
+          </p>
+          <p className="mt-2 text-sm text-neutral-600">
+            This tax credit is separate from the DOE Home Energy Rebates, which
+            state programs pay. Those appear in your rebate list when they are open.
+          </p>
+          <SourceLine
+            source={FEDERAL_TAX_CREDIT.source}
+            checkedAt={FEDERAL_TAX_CREDIT.checkedAt}
+            className="mt-2"
+          />
+        </div>
+
+        <div className="p-4">
+          <h3 className="text-base font-semibold">
+            Rebates counted in your total
+          </h3>
+          {outcome.counted.length === 0 ? (
+            <p className="mt-2 text-sm text-neutral-600">
+              We found no open rebate we can calculate for this project. Check the
+              rebate finder for programs that are closed or need more information.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {outcome.counted.map(({ incentive, amount }) => (
+                <li key={incentive.id} className="border-t border-[var(--color-line)] pt-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="font-medium">{incentive.name}</p>
+                    <p className="font-semibold tabular-nums">{usd(amount)}</p>
+                  </div>
+                  <p className="mt-1 text-sm text-neutral-600">{incentive.amountLabel}</p>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Applies to you: {incentive.eligibility}
+                  </p>
+                  <SourceLine
+                    source={incentive.source}
+                    checkedAt={incentive.checkedAt}
+                    className="mt-1"
+                  />
+                  {incentive.extraSources?.map((extra) => (
+                    <SourceLine
+                      key={extra.url}
+                      source={extra}
+                      checkedAt={incentive.checkedAt}
+                    />
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <p className="mt-4 border-t border-[var(--color-line)] pt-3 text-sm">
+            Rebates total:{" "}
+            <span className="font-semibold tabular-nums">{usd(outcome.total)}</span>. We
+            count one program per program family, because we cannot confirm that
+            they combine.
+          </p>
+          <p className="mt-2 text-xs text-neutral-500">
+            Utility rebates assume you are a customer of the utility named in the
+            program. We do not know which utility serves your address.
+          </p>
+        </div>
+      </div>
+
+      {(outcome.alternatives.length > 0 ||
+        outcome.notForProject.length > 0 ||
+        outcome.needsIncome.length > 0 ||
+        outcome.unavailable.length > 0) && (
+        <div className="rounded-xl border border-[var(--color-line)] bg-white p-4 text-sm">
+          <h3 className="text-base font-semibold">Other programs you should know about</h3>
+
+          {outcome.needsIncome.length > 0 && (
+            <div className="mt-3">
+              <p className="font-medium">Needs your income tier</p>
+              <ul className="mt-1 space-y-2 text-neutral-600">
+                {outcome.needsIncome.map((incentive) => (
+                  <li key={incentive.id}>
+                    <span className="text-neutral-900">{incentive.name}</span> —{" "}
+                    {incentive.amountLabel}{" "}
+                    <a
+                      href={incentive.source.url}
+                      className="underline"
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      ({incentive.source.name})
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {outcome.alternatives.length > 0 && (
+            <div className="mt-4">
+              <p className="font-medium">Other programs in the same family, not added</p>
+              <ul className="mt-1 space-y-2 text-neutral-600">
+                {outcome.alternatives.map(({ incentive, amount }) => (
+                  <li key={incentive.id}>
+                    <span className="text-neutral-900">{incentive.name}</span> —{" "}
+                    {usd(amount)}. {incentive.amountLabel}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {outcome.notForProject.length > 0 && (
+            <div className="mt-4">
+              <p className="font-medium">Does not fit this project</p>
+              <ul className="mt-1 space-y-2 text-neutral-600">
+                {outcome.notForProject.map(({ incentive, reason }) => (
+                  <li key={incentive.id}>
+                    <span className="text-neutral-900">{incentive.name}</span> — {reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {outcome.unavailable.length > 0 && (
+            <details className="mt-4">
+              <summary className="cursor-pointer font-medium">
+                Closed, paused or not launched ({outcome.unavailable.length})
+              </summary>
+              <ul className="mt-2 space-y-2 text-neutral-600">
+                {outcome.unavailable.map(({ incentive, reason }) => (
+                  <li key={incentive.id}>
+                    <span className="text-neutral-900">{incentive.name}</span> — {reason}{" "}
+                    <a
+                      href={incentive.source.url}
+                      className="underline"
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      Source
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+
+      <div className="rounded-xl border border-[var(--color-line)] bg-white p-4 text-sm">
+        <h3 className="text-base font-semibold">What this leaves out</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-neutral-600">
+          <li>Ductwork changes, which averaged $4,500 in the NESCAUM study.</li>
+          <li>Electrical panel or circuit upgrades.</li>
+          <li>Permits, financing costs and any second system kept as backup.</li>
+          <li>
+            Rebates are published maximums. Your real award can be lower. The
+            program decides.
+          </li>
+          <li>
+            Local city or county rebates are not in the data file yet.{" "}
+            <Link href="/heat-pump-cost-data/" className="underline">
+              See the full list of gaps
+            </Link>
+            .
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
+}

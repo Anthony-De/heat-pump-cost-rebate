@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #111813;
+  --color-accent: #0f6b45;
+  --color-accent-soft: #e7f4ec;
+  --color-line: #dce3dd;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #fbfcfb;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* Keep focus rings visible everywhere for keyboard users. */
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid #0f6b45;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+}
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+  z-index: 50;
+  background: #fff;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #0f6b45;
+}

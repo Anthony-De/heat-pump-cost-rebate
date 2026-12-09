@@ -1,0 +1,63 @@
+# Backup hosting path. Cloudflare Pages is the main target; this deploys the
+# same static export to GitHub Pages when the repository setting allows it.
+#
+# GitHub Pages must use "GitHub Actions" as its source. If your account or
+# organization blocks that, enable it under Settings > Pages, or ignore this
+# workflow and use Cloudflare Pages (install: npm ci, build: npm run build,
+# output: out).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static export
+        run: npm run build
+        env:
+          # Project pages are served from /<repo-name>/, so every asset and link
+          # needs that prefix. Cloudflare Pages builds without this variable.
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+
+      # Fails until Settings > Pages > Source is set to "GitHub Actions".
+      # That is a repository admin setting; this token cannot change it.
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

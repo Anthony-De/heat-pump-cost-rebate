@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# build and type caches
+*.tsbuildinfo
+next-env.d.ts
+
+# local env files (never commit keys)
+.env
+.env.*
+!.env.example
+
+# OS and editor noise
+.DS_Store
+*.swp

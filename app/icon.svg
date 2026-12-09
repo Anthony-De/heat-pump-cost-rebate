@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Heat Pump Cost">
+  <rect width="32" height="32" rx="7" fill="#0f6b45"/>
+  <path d="M8 22c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M9 16v-5M16 16V8M23 16v-3" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
