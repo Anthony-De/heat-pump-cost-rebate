@@ -14,10 +14,12 @@ import type {
 } from "@/data/incentives";
 import { usd } from "@/data/sources";
 import { applyIncentives, estimateCost } from "@/lib/calculator";
+import { utilitiesForState } from "@/data/utilities";
 import { COVERAGE_LABEL, lookupZip } from "@/lib/zip";
 
 type FormState = {
   zip: string;
+  utility: string;
   year: InstallYear;
   sizeMode: "sqft" | "tons";
   sqft: string;
@@ -30,6 +32,7 @@ type FormState = {
 
 const DEFAULT_FORM: FormState = {
   zip: "",
+  utility: "",
   year: 2026,
   sizeMode: "sqft",
   sqft: "1800",
@@ -58,6 +61,8 @@ const INCOMES: { value: IncomeTier; label: string }[] = [
 export function CostCalculator() {
   const ids = {
     zip: useId(),
+    utility: useId(),
+    utilityNote: useId(),
     year: useId(),
     sqft: useId(),
     tons: useId(),
@@ -114,6 +119,13 @@ export function CostCalculator() {
     }
 
     const estimate = estimateCost(tons, zip.wageArea);
+    const utilityOptions = utilitiesForState(zip.state);
+    const utility =
+      next.utility === "other" ||
+      next.utility === "unsure" ||
+      utilityOptions.some((option) => option.id === next.utility)
+        ? next.utility
+        : "";
     const outcome = applyIncentives(
       {
         state: zip.state,
@@ -124,6 +136,7 @@ export function CostCalculator() {
         income: next.income,
         config: next.design,
         installYear: next.year,
+        utility,
       },
       estimate.average,
     );
@@ -135,6 +148,14 @@ export function CostCalculator() {
       stateName: zip.stateName,
       tons,
       year: next.year,
+      utility,
+      utilityName:
+        utilityOptions.find((option) => option.id === utility)?.name ??
+        (utility === "other"
+          ? "Other utility"
+          : utility === "unsure"
+            ? "Utility not sure"
+            : "Utility not selected"),
       fuel: next.fuel,
       replacing: next.replacing,
       income: next.income,
@@ -145,6 +166,7 @@ export function CostCalculator() {
     if (writeUrl) {
       const params = new URLSearchParams();
       params.set("zip", zip.zip);
+      if (utility) params.set("utility", utility);
       params.set("year", String(next.year));
       if (next.sizeMode === "sqft") {
         params.set("sqft", String(Math.round(Number(next.sqft))));
@@ -169,12 +191,14 @@ export function CostCalculator() {
     const income = (params.get("income") ?? "unknown") as IncomeTier;
     const rawDesign = params.get("design") ?? "unsure";
     const year: InstallYear = Number(params.get("year")) === 2027 ? 2027 : 2026;
+    const utility = params.get("utility") ?? "";
     const design: FormState["design"] =
       rawDesign === "whole-home" || rawDesign === "partial"
         ? rawDesign
         : "unsure";
     const next: FormState = {
       zip,
+      utility,
       year,
       sizeMode: sqftParam ? "sqft" : tonsParam ? "tons" : "sqft",
       sqft: sqftParam ?? DEFAULT_FORM.sqft,
@@ -212,13 +236,36 @@ export function CostCalculator() {
 
   const zipPreview = lookupZip(form.zip);
   const showDesign = zipPreview.ok && zipPreview.state === "MA";
+  const stateUtilities = zipPreview.ok ? utilitiesForState(zipPreview.state) : [];
+  const showUtility = stateUtilities.length > 0;
+  const utilityValue =
+    form.utility === "other" ||
+    form.utility === "unsure" ||
+    stateUtilities.some((option) => option.id === form.utility)
+      ? form.utility
+      : "";
+
+  const utilitySummary =
+    result?.utility &&
+    result.utility !== "other" &&
+    result.utility !== "unsure"
+      ? `, ${result.utilityName}`
+      : "";
+  const utilityStateNote =
+    result && utilitiesForState(result.state).length > 0
+      ? result.utility === "other"
+        ? " Utility programs from other companies are not counted."
+        : !result.utility || result.utility === "unsure"
+          ? " Some utility programs are listed but not counted until you pick your utility."
+          : ""
+      : "";
 
   const liveSummary = result
-    ? `Estimate ready for ${result.stateName} ZIP ${result.zip}, ${result.year} installation. Estimated net cost ${usd(
+    ? `Estimate ready for ${result.stateName} ZIP ${result.zip}${utilitySummary}, ${result.year} installation. Estimated net cost ${usd(
         Math.max(0, result.estimate.average - result.outcome.total),
       )}, range ${usd(Math.max(0, result.estimate.low - result.outcome.total))} to ${usd(
         Math.max(0, result.estimate.high - result.outcome.total),
-      )}, after ${usd(result.outcome.total)} in rebates.${
+      )}, after ${usd(result.outcome.total)} in rebates.${utilityStateNote}${
         sizeWarning(result.estimate.tons)
           ? ` Note: ${sizeWarning(result.estimate.tons)}`
           : ""
@@ -266,6 +313,41 @@ export function CostCalculator() {
                 </p>
               ) : null}
             </div>
+
+            {showUtility ? (
+              <div>
+                <label
+                  htmlFor={ids.utility}
+                  className="block text-sm font-medium"
+                >
+                  Utility that serves this home
+                </label>
+                <select
+                  id={ids.utility}
+                  value={utilityValue}
+                  onChange={(e) => update("utility", e.target.value)}
+                  aria-describedby={ids.utilityNote}
+                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2"
+                >
+                  <option value="">Select your utility</option>
+                  {stateUtilities.map((utility) => (
+                    <option key={utility.id} value={utility.id}>
+                      {utility.name}
+                    </option>
+                  ))}
+                  <option value="other">Other utility</option>
+                  <option value="unsure">I am not sure</option>
+                </select>
+                <p
+                  id={ids.utilityNote}
+                  className="mt-1 text-xs text-neutral-500"
+                >
+                  We count a utility rebate only when you pick the company that
+                  serves your home. If your electric and gas utilities are
+                  different, pick the one named in the rebate you want to check.
+                </p>
+              </div>
+            ) : null}
 
             <div>
               <label htmlFor={ids.year} className="block text-sm font-medium">
