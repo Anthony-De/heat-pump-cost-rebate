@@ -5,6 +5,7 @@ import { COST_ANCHORS, COST_MODEL } from "@/data/costs";
 import { INCENTIVES, DATA_LAST_CHECKED } from "@/data/incentives";
 import { NATIONAL_WAGE, WAGE_AREAS } from "@/data/states";
 import { formatCheckedDate, usd } from "@/data/sources";
+import { UTILITIES, utilityName, utilitiesForState } from "@/data/utilities";
 import { UNVERIFIED } from "@/lib/unverified";
 import { COVERAGE_LABEL } from "@/lib/zip";
 
@@ -17,6 +18,10 @@ export const metadata: Metadata = {
 function wageIndex(median: number): string {
   return `${(median / NATIONAL_WAGE.medianAnnual).toFixed(2)}x`;
 }
+
+const UTILITY_STATES = Array.from(
+  new Set(UTILITIES.map((utility) => utility.state)),
+);
 
 export default function CostDataPage() {
   const wageAreas = Object.values(WAGE_AREAS);
@@ -255,7 +260,9 @@ export default function CostDataPage() {
         </h2>
         <p className="mt-2 max-w-3xl text-sm text-neutral-700">
           Amounts are written as the program writes them. Where a program publishes
-          only a cap, the calculator uses the cap and says so.
+          only a cap, the calculator uses the cap and says so. Utility programs
+          count only for the utility the user picks; state and federal programs
+          are not filtered.
         </p>
         <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--color-line)] bg-white">
           <table className="w-full min-w-[56rem] border-collapse text-sm">
@@ -281,7 +288,21 @@ export default function CostDataPage() {
                   <td className="p-3 text-xs capitalize">
                     {program.status.replace("_", " ")}
                   </td>
-                  <td className="p-3 text-xs">{program.amountLabel}</td>
+                  <td className="p-3 text-xs">
+                    {program.amountLabel}
+                    {program.utilityTerms ? (
+                      <ul className="mt-2 space-y-1 border-t border-neutral-200 pt-2">
+                        {Object.entries(program.utilityTerms).map(([id, terms]) => (
+                          <li key={id}>
+                            <span className="font-medium">
+                              {utilityName(id) ?? id}:
+                            </span>{" "}
+                            {terms.amountLabel ?? "Same base amount."}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </td>
                   <td className="p-3 text-xs">
                     <a
                       href={program.source.url}
@@ -300,6 +321,40 @@ export default function CostDataPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-labelledby="utility-heading">
+        <h2 id="utility-heading" className="text-xl font-bold">
+          Utility choices
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm text-neutral-700">
+          The calculator asks which utility serves the home. A program with a
+          utility list counts only when the user picks one of those utilities. The
+          names come from the Mass Save sponsor list, the six utilities named in
+          the NYS Clean Heat heat pump record, and the Xcel Energy, Consumers
+          Energy and DTE Energy pages linked above. State and federal programs
+          are not filtered. The form's "Other utility" choice covers utilities
+          not listed here.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {UTILITY_STATES.map((state) => (
+            <div
+              key={state}
+              className="rounded-lg border border-[var(--color-line)] bg-white p-3 text-sm"
+            >
+              <h3 className="font-semibold">{state}</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-neutral-600">
+                {utilitiesForState(state).map((utility) => (
+                  <li key={utility.id}>{utility.name}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-neutral-500">
+          A home with different electric and gas utilities is not matched
+          automatically. Pick the utility named in the rebate you want to check.
+        </p>
       </section>
 
       <section aria-labelledby="gaps-heading">
@@ -332,6 +387,10 @@ export default function CostDataPage() {
           checked date on every record. A documented adapter is ready for the DSIRE
           API (NC State University) when the owner has a key. Nothing on this site
           calls a server at runtime.
+        </p>
+        <p className="mt-2">
+          Utility choices are in <code>data/utilities.ts</code>. A program lists
+          the utility IDs it serves in <code>data/incentives.ts</code>.
         </p>
         <p className="mt-2">
           <Link href="/heat-pump-cost-calculator/" className="underline hover:no-underline">
