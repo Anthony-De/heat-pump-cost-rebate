@@ -16,12 +16,6 @@ export type UnverifiedItem = {
 
 export const UNVERIFIED: UnverifiedItem[] = [
   {
-    id: "xcel-co",
-    area: "Colorado utility",
-    what: "Xcel Energy Colorado heat pump rebate amounts (published per heating ton).",
-    why: "The amounts load from a script, and the linked rebate summary PDF would not extract text. Third-party pages quote different figures, so we publish none.",
-  },
-  {
     id: "doe-notice-26-2",
     area: "Federal rules",
     what: "Whether each of the five states has applied DOE Program Notice 26-2, which removes rebates for switching from non-electric equipment.",
