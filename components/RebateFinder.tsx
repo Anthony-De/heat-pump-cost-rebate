@@ -9,6 +9,7 @@ import {
   incentivesForState,
   type Incentive,
   type IncomeTier,
+  type InstallYear,
 } from "@/data/incentives";
 import { COVERAGE_LABEL, lookupZip } from "@/lib/zip";
 import type { StateCode } from "@/data/states";
@@ -32,6 +33,7 @@ type Found = {
   state: StateCode;
   stateName: string;
   income: IncomeTier;
+  year: InstallYear;
   programs: Incentive[];
 };
 
@@ -42,13 +44,15 @@ export function RebateFinder() {
 
   const [zip, setZip] = useState("");
   const [income, setIncome] = useState<IncomeTier>("unknown");
+  const [year, setYear] = useState<InstallYear>(2026);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<Found | null>(null);
   const [moveToResults, setMoveToResults] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const run = useCallback((zipValue: string, tier: IncomeTier, writeUrl: boolean) => {
+  const run = useCallback(
+    (zipValue: string, tier: IncomeTier, yearValue: InstallYear, writeUrl: boolean) => {
     setError(null);
     const lookup = lookupZip(zipValue);
     if (!lookup.ok) {
@@ -66,12 +70,14 @@ export function RebateFinder() {
       state: lookup.state,
       stateName: lookup.stateName,
       income: tier,
+      year: yearValue,
       programs: incentivesForState(lookup.state),
     });
     if (writeUrl) {
       const params = new URLSearchParams();
       params.set("zip", lookup.zip);
       params.set("income", tier);
+      params.set("year", String(yearValue));
       window.history.replaceState(null, "", `?${params.toString()}`);
     }
   }, []);
@@ -82,9 +88,11 @@ export function RebateFinder() {
     if (!zipParam) return;
     const tierParam = (params.get("income") ?? "unknown") as IncomeTier;
     const tier = TIERS.some((t) => t.value === tierParam) ? tierParam : "unknown";
+    const yearParam: InstallYear = Number(params.get("year")) === 2027 ? 2027 : 2026;
     setZip(zipParam);
     setIncome(tier);
-    run(zipParam, tier, false);
+    setYear(yearParam);
+    run(zipParam, tier, yearParam, false);
   }, [run]);
 
   useEffect(() => {
@@ -109,7 +117,7 @@ export function RebateFinder() {
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    run(zip, income, true);
+    run(zip, income, year, true);
   };
 
   const federal = found
@@ -184,10 +192,13 @@ export function RebateFinder() {
         <div ref={resultsRef} className="scroll-mt-4 space-y-5">
           <p className="text-sm text-neutral-600">
             Showing federal, state and large-utility programs for {found.stateName},
-            ZIP {found.zip}.
+            ZIP {found.zip}.{" "}
+            {found.year === 2027
+              ? "The list uses the current published amounts. Some programs have no 2027 amount; the calculator marks them."
+              : "The list uses the current published amounts."}
           </p>
           <Link
-            href={`/heat-pump-cost-calculator/?zip=${found.zip}&income=${found.income}`}
+            href={`/heat-pump-cost-calculator/?zip=${found.zip}&income=${found.income}&year=${found.year}`}
             className="inline-block rounded-lg bg-[var(--color-accent)] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0b5637]"
           >
             Estimate my net cost for ZIP {found.zip}
