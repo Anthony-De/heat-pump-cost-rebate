@@ -51,9 +51,13 @@ the backup; use Cloudflare for the public site.
 
 - `data/incentives.ts` — **the one typed incentive file.** Every record has
   `amountLabel` (publisher wording), `calculation`, `incomeTiers`, `status`,
-  `eligibility`, `source` and `checkedAt`. Year-specific terms go in `yearTerms`.
-  A year the publisher has not priced goes in `amountNotPosted`. Only `open`
-  records with a calculable amount for the selected year enter a total.
+  `eligibility`, `source` and `checkedAt`. Year-specific terms go in `yearTerms`;
+  utility-specific terms go in `utilityTerms`. A record with `utilities` applies
+  only to those utility IDs; omit it for statewide programs. A year the publisher
+  has not priced goes in `amountNotPosted`. Only `open` records with a calculable
+  amount for the selected year enter a total.
+- `data/utilities.ts` — utility choices by state for programs that belong to one
+  company or one Mass Save Sponsor.
 - `data/costs.ts` — installed cost model constants and the published anchors.
 - `data/states.ts` — ZIP prefix ranges, wage areas, BLS median wages.
 - `data/source-registry.ts` — every source URL in one place.
@@ -84,14 +88,16 @@ the cost estimate; it changes rebate eligibility.
 1. Add the state code to `StateCode` and a `StateInfo` entry in `data/states.ts`
    with its ZIP prefix ranges and a wage area. Add the wage area to `WAGE_AREAS`
    with the BLS May 2025 median annual wage for SOC 49-9021 and the URL you read.
-2. Add each state and utility program to `data/incentives.ts`. Use the
+2. Add the state's utilities to `data/utilities.ts` if a program belongs to one
+   utility or sponsor, and list those IDs in the program's `utilities` field.
+3. Add each state and utility program to `data/incentives.ts`. Use the
    publisher's own wording in `amountLabel`. Set `status` to `open`, `closed`,
    `paused` or `not_launched`. Add `source` and `checkedAt`. Set a per-ton
    `cap` only when the publisher states one; omit it when they publish no cap
    (Xcel Energy does not), and the project cost is then the only limit.
-3. Put programs that pay for the same measure in the same `group`. Only the
+4. Put programs that pay for the same measure in the same `group`. Only the
    largest applicable one is counted, because stacking rules are unverified.
-4. Check `/heat-pump-cost-data` and the calculator with a real ZIP.
+5. Check `/heat-pump-cost-data` and the calculator with a real ZIP.
 
 ### Adding the DSIRE API later
 
@@ -113,16 +119,20 @@ ZIP matching, all 50 states. We do not call it and have no key.
 Results are shareable. The calculator writes and reads:
 
 ```
-?zip=11215&sqft=1800&fuel=gas&replacing=1&income=moderate&design=whole-home&year=2026
+?zip=80202&utility=co-xcel&sqft=1800&fuel=gas&replacing=1&income=moderate&design=unsure&year=2026
 ```
 
-Use `tons=3` instead of `sqft`. `year` is `2026` or `2027`, and changes which
-rebate amounts apply. A program with no published amount for that year is listed
-but not counted. `income` is `low`, `moderate`, `above` or
-`unknown`. `design` is `whole-home`, `partial` or `unsure`, and only changes the
-result in Massachusetts, where Mass Save pays a different rate for a whole-home
-system and for one that keeps the old system as backup. The rebate finder uses
-`?zip=80202&income=low`. It also accepts `year` and passes it to the calculator.
+Use `tons=3` instead of `sqft`. `utility` is a utility ID from
+`data/utilities.ts`, such as `co-xcel` or `ma-eversource`, or `other` /
+`unsure`. A utility program counts only when the selected utility is one it
+serves. Without it, those programs are listed but not counted. `year` is `2026`
+or `2027`, and changes which rebate amounts apply. A program with no published
+amount for that year is listed but not counted. `income` is `low`, `moderate`,
+`above` or `unknown`. `design` is `whole-home`, `partial` or `unsure`, and only
+changes the result in Massachusetts, where Mass Save pays a different rate for a
+whole-home system and for one that keeps the old system as backup. The rebate
+finder uses `?zip=80202&income=low`. It also accepts `year` and passes it to the
+calculator.
 
 ### Ads and the quote button
 
@@ -145,11 +155,17 @@ We read these pages on **2026-12-09**:
   $1,200 / $2,000 rules as history. This was a change from the original brief,
   which assumed the credit was still live.
 - DOE Home Energy Rebates page (status, HOMES and HEEHR names and caps).
-- NYS Clean Heat all rebates; NYSERDA EmPower+.
+- NYS Clean Heat all rebates and the six utilities named in its heat pump
+  record (Central Hudson, Con Edison, National Grid, NYSEG, Orange & Rockland
+  and RG&E); National Fuel Gas is a sponsor but is not listed for this rebate.
+  The page gives Con Edison $10,000 ($11,000 in a Disadvantaged Community),
+  Central Hudson $12,000, National Grid and Orange & Rockland $12,000/$14,000,
+  and NYSEG and RG&E $12,000/$13,000. NYSERDA EmPower+.
 - Mass Save air source heat pumps (2026 whole-home, partial-home and basic
   amounts, plus the published 2027 whole-home and partial-home rates of $2,350
-  and $1,000 per ton, both capped at $7,500) and the enhanced-offer income
-  limits.
+  and $1,000 per ton, both capped at $7,500), its sponsor list (Berkshire Gas,
+  Cape Light Compact, Eversource, Liberty, National Grid and Unitil), and the
+  enhanced-offer income limits.
 - Consumers Energy and DTE heat pump rebates in Michigan.
 - California Energy Commission IRA rebate page (HEEHRA Phase I fully reserved).
 - Colorado Energy Office heat pump tax credit and single-family HEAR pages.
@@ -176,9 +192,14 @@ Also shown on `/heat-pump-cost-data`. Full list in `lib/unverified.ts`:
 - TECH Clean California San Fernando Valley amounts and ZIP list.
 - Any consumer HOMES rebate in New York.
 - Massachusetts HEAR / HOMES launch dates and amounts.
-- Utility territory by ZIP code (we do not bundle a map).
+- Utility territory by ZIP code. We do not bundle a map; the user picks the
+  utility from the list a program covers.
+- A home with different electric and gas utilities. The calculator asks for one
+  utility; pick the one named in the rebate you want to check.
 - Stacking rules between programs.
-- City, county and municipal rebates.
+- City and county rebates.
+- Rebates from utilities that are not in the utility list. The form's "Other
+  utility" choice covers them, but the site does not have their programs.
 - Electrical panel upgrade cost (about $2,400 in one secondary report; source not
   read).
 - A ductless and first-time-install cost model.
