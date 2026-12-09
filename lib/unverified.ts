@@ -22,6 +22,12 @@ export const UNVERIFIED: UnverifiedItem[] = [
     why: "DOE published the notice; state implementation is not stated on the state pages we read. This can change who qualifies for HEAR/HEEHR money.",
   },
   {
+    id: "2027-amounts",
+    area: "All states",
+    what: "2027 amounts for Xcel Energy Colorado, the Colorado heat pump tax credit and the Mass Save basic rebate.",
+    why: "These publishers have not posted 2027 amounts. A 2027 install lists the programs but does not count them.",
+  },
+  {
     id: "tech-sfv",
     area: "California",
     what: "TECH Clean California San Fernando Valley heat pump amounts and ZIP list.",
