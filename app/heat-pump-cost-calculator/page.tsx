@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CostCalculator } from "@/components/CostCalculator";
+import { COST_MODEL } from "@/data/costs";
 import { DATA_LAST_CHECKED } from "@/data/incentives";
 import { formatCheckedDate } from "@/data/sources";
 import { COVERAGE_LABEL } from "@/lib/zip";
@@ -47,6 +48,11 @@ export default function CostCalculatorPage() {
               data page
             </Link>
             , not inside the estimate.
+          </li>
+          <li>
+            The installed cost base is in {COST_MODEL.priceYear} dollars. We adjust
+            it to {COST_MODEL.priceIndex.currentPeriod} dollars with the CPI-U
+            (factor {COST_MODEL.priceIndex.factor.toFixed(3)}).
           </li>
           <li>
             We count one program per program family, because stacking rules are not
