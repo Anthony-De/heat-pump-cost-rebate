@@ -3,6 +3,7 @@ import type {
   Incentive,
   IncomeTier,
   HeatingFuel,
+  InstallYear,
   SystemConfig,
 } from "@/data/incentives";
 import { incentivesForState } from "@/data/incentives";
@@ -43,6 +44,8 @@ export type IncentiveOutcome = {
   needsIncome: Incentive[];
   /** Applies to the state but not to this project (fuel or system rules). */
   notForProject: { incentive: Incentive; reason: string }[];
+  /** The program applies, but the publisher has not posted an amount for this year. */
+  amountNotPosted: Incentive[];
   total: number;
 };
 
@@ -55,6 +58,8 @@ export type CalcInput = {
   income: IncomeTier;
   /** Whole-home, partial with the old system kept, or not sure yet. */
   config: SystemConfig | "unsure";
+  /** Year of installation. Rebate amounts can change on January 1. */
+  installYear: InstallYear;
 };
 
 function roundTo100(n: number): number {
@@ -140,11 +145,10 @@ export function estimateCost(tons: number, wageArea: WageArea): CostEstimate {
 }
 
 function amountFor(
-  incentive: Incentive,
+  calc: Incentive["calculation"],
   tons: number,
   installedCost: number,
 ): number {
-  const calc = incentive.calculation;
   switch (calc.kind) {
     case "fixed":
       return Math.min(calc.value, installedCost);
@@ -189,10 +193,21 @@ export function applyIncentives(
   const unavailable: { incentive: Incentive; reason: string }[] = [];
   const needsIncome: Incentive[] = [];
   const notForProject: { incentive: Incentive; reason: string }[] = [];
+  const amountNotPosted: Incentive[] = [];
 
   const byGroup = new Map<string, AppliedIncentive[]>();
 
-  for (const incentive of programs) {
+  for (const base of programs) {
+    const terms = base.yearTerms?.[input.installYear];
+    const incentive: Incentive = terms
+      ? {
+          ...base,
+          calculation: terms.calculation,
+          amountLabel: terms.amountLabel,
+          statusNote: terms.statusNote ?? base.statusNote,
+        }
+      : base;
+
     if (incentive.status !== "open") {
       unavailable.push({
         incentive,
@@ -260,7 +275,12 @@ export function applyIncentives(
       }
     }
 
-    const amount = amountFor(incentive, input.tons, installedCost);
+    if (base.amountNotPosted?.includes(input.installYear)) {
+      amountNotPosted.push(incentive);
+      continue;
+    }
+
+    const amount = amountFor(incentive.calculation, input.tons, installedCost);
     if (amount <= 0) {
       notForProject.push({
         incentive,
@@ -289,6 +309,7 @@ export function applyIncentives(
     unavailable,
     needsIncome,
     notForProject,
+    amountNotPosted,
     total,
   };
 }
