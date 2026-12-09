@@ -30,7 +30,8 @@ export type IncentiveStatus = "open" | "closed" | "paused" | "not_launched";
 
 export type Calculation =
   | { kind: "fixed"; value: number }
-  | { kind: "per_ton"; perTon: number; cap: number }
+  /** Omit `cap` when the publisher states no cap. The project cost still limits it. */
+  | { kind: "per_ton"; perTon: number; cap?: number }
   | { kind: "percent"; rate: number; cap: number }
   | { kind: "none" };
 
@@ -363,6 +364,51 @@ export const INCENTIVES: Incentive[] = [
     eligibility: "Households in manufactured or mobile homes. Whole-home projects only.",
     pays: "A rebate based on modeled energy savings.",
     source: SOURCES.coHear,
+    checkedAt: CHECKED_AT,
+  },
+
+  // ------------------------------------------------------- Colorado utilities
+  {
+    id: "co-xcel-cold-climate",
+    name: "Xcel Energy Colorado — cold-climate heat pump rebate",
+    level: "utility",
+    state: "CO",
+    group: "co-xcel",
+    measure: "heat_pump",
+    amountLabel:
+      "$750 per heating ton at 5°F for a cold-climate air-source heat pump. $1,500 per heating ton with the natural gas bonus. A standard air-source heat pump gets $300 per cooling ton, or $600 with the bonus. A mini-split for one room or an addition gets a flat $500. No published cap; the rebate cannot exceed the invoiced cost. Invoices and installations must be complete by Dec 31, 2026.",
+    calculation: { kind: "per_ton", perTon: 750 },
+    incomeTiers: ALL_TIERS,
+    status: "open",
+    statusNote:
+      "The 2026 sheet is effective Oct 1, 2026. Invoices and installations must be completed by Dec 31, 2026, and applications are accepted through Sept 30, 2027. Xcel has not posted 2027 amounts.",
+    eligibility:
+      "A residential Xcel Energy electric or natural gas customer in Colorado. The unit must heat and cool, and heat at least 50% of the home. Ducted and mixed-ducted cold-climate units must meet 15.2 SEER2, 10 EER2 and 8.1 HSPF2, with a COP of at least 1.75 at 5°F and at least 70% of rated capacity at 5°F. Non-ducted cold-climate units must meet 16 SEER2, 9 EER2 and 9.5 HSPF2, with the same COP and capacity rules. Use a Trade Partner Network contractor, or apply yourself for a non-ducted unit.",
+    pays: "A rebate check, or a discount applied to the contractor's invoice.",
+    source: SOURCES.xcelCoSummary,
+    extraSources: [SOURCES.xcelCoHeatPumps],
+    checkedAt: CHECKED_AT,
+  },
+  {
+    id: "co-xcel-gas-bonus",
+    name: "Xcel Energy Colorado — heat pump rebate with natural gas bonus",
+    level: "utility",
+    state: "CO",
+    group: "co-xcel",
+    measure: "heat_pump",
+    amountLabel:
+      "$1,500 per heating ton at 5°F for a cold-climate air-source heat pump. This is the $750 standard rebate plus a $750 bonus. A standard air-source heat pump gets $600 per cooling ton with the bonus. No published cap; the rebate cannot exceed the invoiced cost. Invoices and installations must be complete by Dec 31, 2026.",
+    calculation: { kind: "per_ton", perTon: 1500 },
+    incomeTiers: ALL_TIERS,
+    requiresDisplacedFuel: ["gas"],
+    status: "open",
+    statusNote:
+      "Effective Oct 1, 2026. The bonus needs an invoice dated in 2026. Invoices and installations must be completed by Dec 31, 2026, and applications are accepted through Sept 30, 2027. Base rebate plus bonus cannot exceed the invoiced project cost.",
+    eligibility:
+      "For a home heated with natural gas bought from Xcel Energy. If Xcel does not sell you gas, the standard rate applies. Homes with electric resistance heat do not get the bonus, and Xcel gas-only customers whose electric heat comes from another provider do not qualify.",
+    pays: "A rebate check, or a discount applied to the contractor's invoice.",
+    source: SOURCES.xcelCoSummary,
+    extraSources: [SOURCES.xcelCoHeatPumps],
     checkedAt: CHECKED_AT,
   },
 
