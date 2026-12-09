@@ -69,8 +69,8 @@ export default function RebateFinderPage() {
         <p className="mt-2 text-neutral-700">
           The federal 25C tax credit was 30% of cost, up to $2,000 for heat pumps.
           Under P.L. 119-21 it does not apply to property placed in service after
-          December 31, 2025. For a 2026 installation the amount is $0. The IRS page
-          is linked on the federal credit card above.
+          December 31, 2025. For a 2026 or later installation the amount is $0.
+          The IRS page is linked on the federal credit card above.
         </p>
         <p className="mt-2">
           <Link href="/heat-pump-cost-calculator/" className="underline hover:no-underline">
