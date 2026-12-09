@@ -15,6 +15,9 @@ import type { StateCode } from "./states";
  *   actually apply. Where they publish a cap or a range only, use
  *   { kind: "none" } so the total cannot overstate it.
  * - `status` must be one of the four values. If a program closed, say so.
+ * - Year-specific terms live in `yearTerms`. Where a publisher has not posted
+ *   an amount for a year, list that year in `amountNotPosted`. Never reuse the
+ *   other year's figure.
  */
 
 export type IncomeTier = "low" | "moderate" | "above" | "unknown";
@@ -27,6 +30,16 @@ export type HeatingFuel =
   | "none";
 
 export type IncentiveStatus = "open" | "closed" | "paused" | "not_launched";
+
+/** Years the calculator can price. */
+export type InstallYear = 2026 | 2027;
+
+/** Terms that replace the base fields for one install year. */
+export type YearTerms = {
+  calculation: Calculation;
+  amountLabel: string;
+  statusNote?: string;
+};
 
 export type Calculation =
   | { kind: "fixed"; value: number }
@@ -62,6 +75,10 @@ export type Incentive = {
   requiresExistingSystem?: boolean;
   /** Set where the program has a different rate for whole-home and partial work. */
   config?: SystemConfig;
+  /** Terms for a given install year. A year not listed uses the base fields. */
+  yearTerms?: Partial<Record<InstallYear, YearTerms>>;
+  /** Years where the publisher has not posted an amount. Listed, not counted. */
+  amountNotPosted?: InstallYear[];
   /** A second page that supports a figure on this record. */
   extraSources?: Source[];
   /** Override the status badge when the status depends on the state. */
@@ -87,7 +104,7 @@ export const FEDERAL_TAX_CREDIT: Incentive = {
   group: "fed-25c",
   measure: "heat_pump",
   amountLabel:
-    "30% of cost, up to $2,000 per year for heat pumps. No credit for property placed in service after December 31, 2025, so this is $0 for a 2026 installation.",
+    "30% of cost, up to $2,000 per year for heat pumps. No credit for property placed in service after December 31, 2025, so this is $0 for a 2026 or later installation.",
   calculation: { kind: "none" },
   incomeTiers: ALL_TIERS,
   status: "closed",
@@ -245,8 +262,17 @@ export const INCENTIVES: Incentive[] = [
     config: "whole-home",
     status: "open",
     eligibility:
-      "Heat pump is the sole heating and cooling source. ENERGY STAR cold climate unit on the Mass Save list, installed by a Heat Pump Installer Network contractor, in 2026, with weatherization and a signed verification form. Electric Sponsor covers oil, propane and electric resistance; gas Sponsor covers natural gas.",
+      "Heat pump is the sole heating and cooling source. ENERGY STAR cold climate unit on the Mass Save list, installed by a Heat Pump Installer Network contractor, with weatherization and a signed verification form. Electric Sponsor covers oil, propane and electric resistance; gas Sponsor covers natural gas.",
     pays: "A rebate from your Mass Save Sponsor, paid after the work is verified.",
+    yearTerms: {
+      2027: {
+        calculation: { kind: "per_ton", perTon: 2350, cap: 7500 },
+        amountLabel:
+          "$2,350 per ton, up to $7,500 for systems installed on or after January 1, 2027. The 2026 rate was $2,650 per ton, up to $8,500.",
+        statusNote:
+          "The 2027 rate is published on the Mass Save page. Eligibility is unchanged.",
+      },
+    },
     source: SOURCES.massSaveAshp,
     checkedAt: CHECKED_AT,
   },
@@ -258,15 +284,24 @@ export const INCENTIVES: Incentive[] = [
     group: "ma-masssave",
     measure: "heat_pump",
     amountLabel:
-      "$1,125 per ton, up to $8,500. A $500 weatherization bonus and a $500 sizing bonus can also apply.",
+      "$1,125 per ton, up to $8,500 for systems installed in 2026. Falls to $1,000 per ton, capped at $7,500, for installs on or after January 1, 2027. A $500 weatherization bonus and a $500 sizing bonus can also apply.",
     calculation: { kind: "per_ton", perTon: 1125, cap: 8500 },
     incomeTiers: ALL_TIERS,
     requiresExistingSystem: true,
     config: "partial",
     status: "open",
     eligibility:
-      "An existing boiler or furnace stays in place as backup. An integrated control is required for fossil fuel zones. ENERGY STAR cold climate unit, Heat Pump Installer Network contractor, installed in 2026.",
+      "An existing boiler or furnace stays in place as backup. An integrated control is required for fossil fuel zones. ENERGY STAR cold climate unit, installed by a Heat Pump Installer Network contractor.",
     pays: "A rebate from your Mass Save Sponsor, paid after the work is verified.",
+    yearTerms: {
+      2027: {
+        calculation: { kind: "per_ton", perTon: 1000, cap: 7500 },
+        amountLabel:
+          "$1,000 per ton, up to $7,500 for systems installed on or after January 1, 2027. The 2026 rate was $1,125 per ton, up to $8,500.",
+        statusNote:
+          "The 2027 rate is published on the Mass Save page. Eligibility is unchanged.",
+      },
+    },
     source: SOURCES.massSaveAshp,
     checkedAt: CHECKED_AT,
   },
@@ -281,6 +316,7 @@ export const INCENTIVES: Incentive[] = [
     calculation: { kind: "per_ton", perTon: 250, cap: 2500 },
     incomeTiers: ALL_TIERS,
     requiresExistingSystem: false,
+    amountNotPosted: [2027],
     status: "open",
     eligibility:
       "For heat pumps that do not displace fossil fuel or electric resistance heat, such as replacing an old heat pump or adding a unit to a new space.",
@@ -321,6 +357,7 @@ export const INCENTIVES: Incentive[] = [
       "$1,000 state tax credit for an air-source heat pump installed in 2026. The contractor must pass at least $333 to you as a discount at installation.",
     calculation: { kind: "fixed", value: 333 },
     incomeTiers: ALL_TIERS,
+    amountNotPosted: [2027],
     status: "open",
     eligibility:
       "Any Colorado resident installing an ENERGY STAR heat pump through a Colorado Energy Office registered contractor. Air-source systems must be AHRI matched and must meet at least 80% of annual heating needs.",
@@ -379,6 +416,7 @@ export const INCENTIVES: Incentive[] = [
       "$750 per heating ton at 5°F for a cold-climate air-source heat pump. $1,500 per heating ton with the natural gas bonus. A standard air-source heat pump gets $300 per cooling ton, or $600 with the bonus. A mini-split for one room or an addition gets a flat $500. No published cap; the rebate cannot exceed the invoiced cost. Invoices and installations must be complete by Dec 31, 2026.",
     calculation: { kind: "per_ton", perTon: 750 },
     incomeTiers: ALL_TIERS,
+    amountNotPosted: [2027],
     status: "open",
     statusNote:
       "The 2026 sheet is effective Oct 1, 2026. Invoices and installations must be completed by Dec 31, 2026, and applications are accepted through Sept 30, 2027. Xcel has not posted 2027 amounts.",
@@ -401,6 +439,7 @@ export const INCENTIVES: Incentive[] = [
     calculation: { kind: "per_ton", perTon: 1500 },
     incomeTiers: ALL_TIERS,
     requiresDisplacedFuel: ["gas"],
+    amountNotPosted: [2027],
     status: "open",
     statusNote:
       "Effective Oct 1, 2026. The bonus needs an invoice dated in 2026. Invoices and installations must be completed by Dec 31, 2026, and applications are accepted through Sept 30, 2027. Base rebate plus bonus cannot exceed the invoiced project cost.",
