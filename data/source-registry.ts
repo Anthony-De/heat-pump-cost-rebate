@@ -28,6 +28,10 @@ export const SOURCES = {
     name: "US Bureau of Labor Statistics — OEWS May 2025, SOC 49-9021 (via O*NET OnLine)",
     url: "https://www.bls.gov/oes/",
   },
+  blsCpi: {
+    name: "US Bureau of Labor Statistics — CPI-U, all items (CUUR0000SA0), 2024 annual average and October 2026",
+    url: "https://data.bls.gov/timeseries/CUUR0000SA0?output_view=data&include_graphs=false&years_option=specific_years&from_year=2024&to_year=2026&annualAveragesRequested=true",
+  },
   nyCleanHeat: {
     name: "NYS Clean Heat — All Rebate Programs",
     url: "https://cleanheat.ny.gov/all-rebates",
