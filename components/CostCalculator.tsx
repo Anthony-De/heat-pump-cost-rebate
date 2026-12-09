@@ -9,6 +9,7 @@ import { COST_MODEL, roundTons, sizeWarning, tonsFromSqft } from "@/data/costs";
 import type {
   HeatingFuel,
   IncomeTier,
+  InstallYear,
   SystemConfig,
 } from "@/data/incentives";
 import { usd } from "@/data/sources";
@@ -17,6 +18,7 @@ import { COVERAGE_LABEL, lookupZip } from "@/lib/zip";
 
 type FormState = {
   zip: string;
+  year: InstallYear;
   sizeMode: "sqft" | "tons";
   sqft: string;
   tons: string;
@@ -28,6 +30,7 @@ type FormState = {
 
 const DEFAULT_FORM: FormState = {
   zip: "",
+  year: 2026,
   sizeMode: "sqft",
   sqft: "1800",
   tons: "3",
@@ -55,6 +58,7 @@ const INCOMES: { value: IncomeTier; label: string }[] = [
 export function CostCalculator() {
   const ids = {
     zip: useId(),
+    year: useId(),
     sqft: useId(),
     tons: useId(),
     fuel: useId(),
@@ -119,6 +123,7 @@ export function CostCalculator() {
         replacing: next.replacing,
         income: next.income,
         config: next.design,
+        installYear: next.year,
       },
       estimate.average,
     );
@@ -129,6 +134,7 @@ export function CostCalculator() {
       state: zip.state,
       stateName: zip.stateName,
       tons,
+      year: next.year,
       fuel: next.fuel,
       replacing: next.replacing,
       income: next.income,
@@ -139,6 +145,7 @@ export function CostCalculator() {
     if (writeUrl) {
       const params = new URLSearchParams();
       params.set("zip", zip.zip);
+      params.set("year", String(next.year));
       if (next.sizeMode === "sqft") {
         params.set("sqft", String(Math.round(Number(next.sqft))));
       } else {
@@ -161,12 +168,14 @@ export function CostCalculator() {
     const fuel = (params.get("fuel") ?? "gas") as HeatingFuel;
     const income = (params.get("income") ?? "unknown") as IncomeTier;
     const rawDesign = params.get("design") ?? "unsure";
+    const year: InstallYear = Number(params.get("year")) === 2027 ? 2027 : 2026;
     const design: FormState["design"] =
       rawDesign === "whole-home" || rawDesign === "partial"
         ? rawDesign
         : "unsure";
     const next: FormState = {
       zip,
+      year,
       sizeMode: sqftParam ? "sqft" : tonsParam ? "tons" : "sqft",
       sqft: sqftParam ?? DEFAULT_FORM.sqft,
       tons: tonsParam ?? DEFAULT_FORM.tons,
@@ -205,7 +214,7 @@ export function CostCalculator() {
   const showDesign = zipPreview.ok && zipPreview.state === "MA";
 
   const liveSummary = result
-    ? `Estimate ready for ${result.stateName} ZIP ${result.zip}. Estimated net cost ${usd(
+    ? `Estimate ready for ${result.stateName} ZIP ${result.zip}, ${result.year} installation. Estimated net cost ${usd(
         Math.max(0, result.estimate.average - result.outcome.total),
       )}, range ${usd(Math.max(0, result.estimate.low - result.outcome.total))} to ${usd(
         Math.max(0, result.estimate.high - result.outcome.total),
@@ -256,6 +265,28 @@ export function CostCalculator() {
                   {zipError}
                 </p>
               ) : null}
+            </div>
+
+            <div>
+              <label htmlFor={ids.year} className="block text-sm font-medium">
+                Install year
+              </label>
+              <select
+                id={ids.year}
+                value={form.year}
+                onChange={(e) =>
+                  update("year", Number(e.target.value) === 2027 ? 2027 : 2026)
+                }
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2"
+              >
+                <option value={2026}>2026</option>
+                <option value={2027}>2027</option>
+              </select>
+              <p className="mt-1 text-xs text-neutral-500">
+                {form.year === 2026
+                  ? "2026 deadline: Xcel Energy in Colorado needs the work invoiced by Dec 31, 2026. Mass Save in Massachusetts ends its 2026 rates that day."
+                  : "We show 2027 amounts where the program has posted them. Programs with no 2027 amount are listed but not counted."}
+              </p>
             </div>
 
             <fieldset>
