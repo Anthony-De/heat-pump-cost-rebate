@@ -76,6 +76,12 @@ export const UNVERIFIED: UnverifiedItem[] = [
     why: "The base range is for a whole-home ducted replacement. Ductless figures are listed on the data page but not used in the math.",
   },
   {
+    id: "construction-price-index",
+    area: "Cost model",
+    what: "A construction-specific price index for heat pump installations.",
+    why: "The model uses the CPI-U all-items index because it is published every month and covers the whole economy. A construction index could track equipment and trade labor more closely; we did not read one that matches this work.",
+  },
+  {
     id: "ahri",
     area: "Federal",
     what: "Whether an AHRI certificate is required for the 25C credit.",
