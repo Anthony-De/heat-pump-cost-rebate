@@ -146,8 +146,8 @@ export default function HomePage() {
             <p className="mt-1 text-sm text-neutral-700">
               Rebate amounts come from the state energy office or utility page. Each
               one carries a source link and the date we read it. The federal 25C
-              credit is now {usd(0)} for a 2026 installation, because the law ended
-              it after December 31, 2025.
+              credit is now {usd(0)} for a 2026 or later installation, because the
+              law ended it after December 31, 2025.
             </p>
             <SourceLine
               source={FEDERAL_TAX_CREDIT.source}
