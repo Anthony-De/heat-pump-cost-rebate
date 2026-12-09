@@ -49,7 +49,13 @@ export const UNVERIFIED: UnverifiedItem[] = [
     id: "utility-territory",
     area: "All states",
     what: "Which electric or gas utility serves a given ZIP code.",
-    why: "We do not bundle a utility territory map. The site lists the utilities a program covers, and the user checks their bill.",
+    why: "We do not bundle a utility territory map. The calculator asks the user to pick their utility from the list a program covers. A ZIP code can have different electric and gas utilities.",
+  },
+  {
+    id: "utility-dual-fuel",
+    area: "All states",
+    what: "A home with different electric and gas utilities.",
+    why: "The calculator asks for one utility. If your electric and gas utilities are different, pick the one named in the rebate you want to check. It does not compare both.",
   },
   {
     id: "stacking",
@@ -60,8 +66,14 @@ export const UNVERIFIED: UnverifiedItem[] = [
   {
     id: "local-rebates",
     area: "All states",
-    what: "City, county and municipal utility rebates.",
+    what: "City and county rebates.",
     why: "Not collected in this version. The data file covers state and large-utility programs only.",
+  },
+  {
+    id: "utility-programs-not-collected",
+    area: "All states",
+    what: "Rebates from utilities that are not in the utility list.",
+    why: "The site covers the named state and large-utility programs. If your utility is not listed, pick Other utility; we do not have its programs.",
   },
   {
     id: "panel-cost",
