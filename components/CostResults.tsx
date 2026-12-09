@@ -6,6 +6,7 @@ import {
   FEDERAL_TAX_CREDIT,
   type HeatingFuel,
   type IncomeTier,
+  type InstallYear,
 } from "@/data/incentives";
 import { usd } from "@/data/sources";
 import {
@@ -20,6 +21,7 @@ export type Result = {
   zip: string;
   state: StateCode;
   stateName: string;
+  year: InstallYear;
   tons: number;
   fuel: HeatingFuel;
   replacing: boolean;
@@ -28,12 +30,43 @@ export type Result = {
   outcome: IncentiveOutcome;
 };
 
+function yearNote(
+  result: Result,
+  hasNotPosted: boolean,
+): { title: string; text: string } {
+  if (result.year === 2027) {
+    return {
+      title: "2027 amounts",
+      text: hasNotPosted
+        ? "We show 2027 amounts where the program has posted them. Programs with no 2027 amount are listed below and not counted."
+        : "We show 2027 amounts where the program has posted them.",
+    };
+  }
+  if (result.state === "CO") {
+    return {
+      title: "2026 deadline",
+      text: "Xcel Energy needs the work invoiced by Dec 31, 2026. If your install moves into 2027, change the year to see what changes.",
+    };
+  }
+  if (result.state === "MA") {
+    return {
+      title: "2026 deadline",
+      text: "Mass Save 2026 rates end on Dec 31, 2026. The 2027 rates are lower. If your install moves into 2027, change the year.",
+    };
+  }
+  return {
+    title: "2026 amounts",
+    text: "Rebate amounts can change on January 1. Each program below shows the date we checked it.",
+  };
+}
+
 export function Results({ result }: { result: Result }) {
   const { estimate, outcome } = result;
   const netAverage = Math.max(0, estimate.average - outcome.total);
   const netLow = Math.max(0, estimate.low - outcome.total);
   const netHigh = Math.max(0, estimate.high - outcome.total);
   const warning = sizeWarning(estimate.tons);
+  const note = yearNote(result, outcome.amountNotPosted.length > 0);
 
   return (
     <section aria-labelledby="results-heading" className="space-y-4">
@@ -51,10 +84,19 @@ export function Results({ result }: { result: Result }) {
         </div>
       ) : null}
 
+      <div
+        role="note"
+        className="rounded-xl border border-[var(--color-line)] bg-white p-4 text-sm"
+      >
+        <p className="font-semibold">{note.title}</p>
+        <p className="mt-1 text-neutral-700">{note.text}</p>
+      </div>
+
       <div className="rounded-xl border border-[var(--color-line)] bg-white p-4 sm:p-5">
         <p className="text-sm text-neutral-600">
-          {result.stateName} · ZIP {result.zip} · {estimate.tons}-ton system ·{" "}
-          {fuelLabel(result.fuel)} · {tierLabel(result.income)}
+          {result.stateName} · ZIP {result.zip} · {result.year} installation ·{" "}
+          {estimate.tons}-ton system · {fuelLabel(result.fuel)} ·{" "}
+          {tierLabel(result.income)}
         </p>
         <p className="mt-2 text-sm font-medium">Estimated net cost</p>
         <p className="text-4xl font-bold tabular-nums tracking-tight">
@@ -76,7 +118,7 @@ export function Results({ result }: { result: Result }) {
       <div className="flex flex-wrap items-center gap-2">
         <CopyLinkButton />
         <Link
-          href={`/heat-pump-rebate/?zip=${result.zip}&income=${result.income}`}
+          href={`/heat-pump-rebate/?zip=${result.zip}&income=${result.income}&year=${result.year}`}
           className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium hover:bg-neutral-50"
         >
           See every program for ZIP {result.zip}
@@ -150,7 +192,8 @@ export function Results({ result }: { result: Result }) {
         <div className="border-b border-[var(--color-line)] p-4">
           <h3 className="text-base font-semibold">Federal tax credit</h3>
           <p className="mt-1 text-sm">
-            <span className="font-semibold">{usd(0)}</span> for a 2026 installation.
+            <span className="font-semibold">{usd(0)}</span> for a {result.year}{" "}
+            installation.
           </p>
           <p className="mt-1 text-sm text-neutral-600">{FEDERAL_TAX_CREDIT.amountLabel}</p>
           <p className="mt-2 text-sm text-neutral-600">
@@ -173,8 +216,8 @@ export function Results({ result }: { result: Result }) {
           </h3>
           {outcome.counted.length === 0 ? (
             <p className="mt-2 text-sm text-neutral-600">
-              We found no open rebate we can calculate for this project. Check the
-              rebate finder for programs that are closed or need more information.
+              We found no open rebate with a published {result.year} amount for this
+              project. Check the rebate finder for the programs and their sources.
             </p>
           ) : (
             <ul className="mt-3 space-y-3">
@@ -221,7 +264,8 @@ export function Results({ result }: { result: Result }) {
       {(outcome.alternatives.length > 0 ||
         outcome.notForProject.length > 0 ||
         outcome.needsIncome.length > 0 ||
-        outcome.unavailable.length > 0) && (
+        outcome.unavailable.length > 0 ||
+        outcome.amountNotPosted.length > 0) && (
         <div className="rounded-xl border border-[var(--color-line)] bg-white p-4 text-sm">
           <h3 className="text-base font-semibold">Other programs you should know about</h3>
 
@@ -255,6 +299,26 @@ export function Results({ result }: { result: Result }) {
                   <li key={incentive.id}>
                     <span className="text-neutral-900">{incentive.name}</span> —{" "}
                     {usd(amount)}. {incentive.amountLabel}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {outcome.amountNotPosted.length > 0 && (
+            <div className="mt-4">
+              <p className="font-medium">No {result.year} amount posted</p>
+              <ul className="mt-1 space-y-2 text-neutral-600">
+                {outcome.amountNotPosted.map((incentive) => (
+                  <li key={incentive.id}>
+                    <span className="text-neutral-900">{incentive.name}</span> — no{" "}
+                    {result.year} amount is posted. The 2026 amount was:{" "}
+                    {incentive.amountLabel}
+                    <SourceLine
+                      source={incentive.source}
+                      checkedAt={incentive.checkedAt}
+                      className="mt-1"
+                    />
                   </li>
                 ))}
               </ul>
