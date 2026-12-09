@@ -98,13 +98,29 @@ export function Results({ result }: { result: Result }) {
           {estimate.tons}-ton system · {fuelLabel(result.fuel)} ·{" "}
           {tierLabel(result.income)}
         </p>
-        <p className="mt-2 text-sm font-medium">Estimated net cost</p>
+        <p className="mt-2 text-sm font-medium">
+          Estimated net cost in {COST_MODEL.priceIndex.currentPeriod} dollars
+        </p>
         <p className="text-4xl font-bold tabular-nums tracking-tight">
           {usd(netAverage)}
         </p>
         <p className="mt-1 text-sm text-neutral-600">
           Range {usd(netLow)} to {usd(netHigh)} after {usd(outcome.total)} in
           rebates we can calculate. This is an estimate, not a quote.
+        </p>
+        <p className="mt-2 text-xs text-neutral-500">
+          Installed cost adjusted with the CPI-U (factor{" "}
+          {COST_MODEL.priceIndex.factor.toFixed(3)}, {COST_MODEL.priceYear} to{" "}
+          {COST_MODEL.priceIndex.currentPeriod}).{" "}
+          <a
+            href={COST_MODEL.priceIndex.source.url}
+            className="underline"
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            BLS source
+          </a>
+          .
         </p>
         <p className="mt-3 rounded-lg bg-[var(--color-accent-soft)] p-3 text-sm">
           <span className="font-semibold tabular-nums">{usd(estimate.average)}</span>{" "}
@@ -160,7 +176,10 @@ export function Results({ result }: { result: Result }) {
           ))}
         </ol>
         <div className="border-y-2 border-neutral-300 bg-neutral-50 p-4">
-          <p className="text-sm font-semibold">Estimated installed cost</p>
+          <p className="text-sm font-semibold">
+            Estimated installed cost in {COST_MODEL.priceIndex.currentPeriod}{" "}
+            dollars
+          </p>
           <dl className="mt-2 grid grid-cols-3 gap-2">
             <div>
               <dt className="text-xs text-neutral-500">Low</dt>
@@ -180,6 +199,10 @@ export function Results({ result }: { result: Result }) {
           <SourceLine
             source={COST_MODEL.sources.base}
             checkedAt={COST_MODEL.checkedAt}
+          />
+          <SourceLine
+            source={COST_MODEL.priceIndex.source}
+            checkedAt={COST_MODEL.priceIndex.checkedAt}
           />
           <SourceLine
             source={COST_MODEL.sources.laborShare}
