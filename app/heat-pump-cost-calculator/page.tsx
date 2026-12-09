@@ -53,6 +53,10 @@ export default function CostCalculatorPage() {
             verified. Other programs are listed under the results.
           </li>
           <li>
+            The install year changes which rebate amounts apply. 2026 has
+            deadlines; 2027 amounts are shown where the program has posted them.
+          </li>
+          <li>
             In Massachusetts, a project that keeps the old boiler as backup gets the
             lower partial-home rate. If you are not sure, we use that lower rate.
           </li>
