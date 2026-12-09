@@ -95,12 +95,16 @@ export function RebateFinder() {
 
   // A result can sit below the form. On a phone, bring it into view and put
   // focus on its first heading so keyboard and screen reader users land there.
+  // Wait a moment after a page change: the router scrolls to the top after the
+  // first render, and that would cancel an earlier move.
   useEffect(() => {
-    if (found && moveToResults) {
+    if (!found || !moveToResults) return;
+    const timer = window.setTimeout(() => {
       resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       headingRef.current?.focus({ preventScroll: true });
       setMoveToResults(false);
-    }
+    }, 150);
+    return () => window.clearTimeout(timer);
   }, [found, moveToResults]);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
