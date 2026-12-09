@@ -149,7 +149,7 @@ function amountFor(
     case "fixed":
       return Math.min(calc.value, installedCost);
     case "per_ton":
-      return Math.min(calc.perTon * tons, calc.cap, installedCost);
+      return Math.min(calc.perTon * tons, calc.cap ?? Infinity, installedCost);
     case "percent":
       return Math.min(calc.rate * installedCost, calc.cap, installedCost);
     case "none":
