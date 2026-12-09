@@ -9,6 +9,7 @@ import {
   type InstallYear,
 } from "@/data/incentives";
 import { usd } from "@/data/sources";
+import { utilitiesForState } from "@/data/utilities";
 import {
   fuelLabel,
   tierLabel,
@@ -22,6 +23,10 @@ export type Result = {
   state: StateCode;
   stateName: string;
   year: InstallYear;
+  /** Utility ID, "other", "unsure", or "" when the user did not answer. */
+  utility: string;
+  /** Name shown in the result, or a label for "other" and "unsure". */
+  utilityName: string;
   tons: number;
   fuel: HeatingFuel;
   replacing: boolean;
@@ -43,12 +48,24 @@ function yearNote(
     };
   }
   if (result.state === "CO") {
+    if (result.utility === "other") {
+      return {
+        title: "2026 amounts",
+        text: "Rebate amounts can change on January 1. Each program below shows the date we checked it.",
+      };
+    }
     return {
       title: "2026 deadline",
       text: "Xcel Energy needs the work invoiced by Dec 31, 2026. If your install moves into 2027, change the year to see what changes.",
     };
   }
   if (result.state === "MA") {
+    if (result.utility === "other") {
+      return {
+        title: "2026 amounts",
+        text: "Rebate amounts can change on January 1. Each program below shows the date we checked it.",
+      };
+    }
     return {
       title: "2026 deadline",
       text: "Mass Save 2026 rates end on Dec 31, 2026. The 2027 rates are lower. If your install moves into 2027, change the year.",
@@ -97,6 +114,11 @@ export function Results({ result }: { result: Result }) {
           {result.stateName} · ZIP {result.zip} · {result.year} installation ·{" "}
           {estimate.tons}-ton system · {fuelLabel(result.fuel)} ·{" "}
           {tierLabel(result.income)}
+          {result.utility &&
+          result.utility !== "other" &&
+          result.utility !== "unsure"
+            ? ` · ${result.utilityName}`
+            : ""}
         </p>
         <p className="mt-2 text-sm font-medium">
           Estimated net cost in {COST_MODEL.priceIndex.currentPeriod} dollars
@@ -277,20 +299,49 @@ export function Results({ result }: { result: Result }) {
             count one program per program family, because we cannot confirm that
             they combine.
           </p>
-          <p className="mt-2 text-xs text-neutral-500">
-            Utility rebates assume you are a customer of the utility named in the
-            program. We do not know which utility serves your address.
-          </p>
+          {utilitiesForState(result.state).length > 0 ? (
+            <p className="mt-2 text-xs text-neutral-500">
+              {result.utility === "other"
+                ? "Programs from a utility you did not pick are listed, not counted."
+                : result.utility === "unsure" || !result.utility
+                  ? "Utility programs are not counted until you pick your utility. Programs with no 2027 amount are listed separately."
+                  : "Utility rebates are counted only for the utility you picked. Statewide and federal programs are not affected."}
+            </p>
+          ) : null}
         </div>
       </div>
 
       {(outcome.alternatives.length > 0 ||
         outcome.notForProject.length > 0 ||
         outcome.needsIncome.length > 0 ||
+        outcome.needsUtility.length > 0 ||
         outcome.unavailable.length > 0 ||
         outcome.amountNotPosted.length > 0) && (
         <div className="rounded-xl border border-[var(--color-line)] bg-white p-4 text-sm">
           <h3 className="text-base font-semibold">Other programs you should know about</h3>
+
+          {outcome.needsUtility.length > 0 && (
+            <div className="mt-3">
+              <p className="font-medium">Needs your utility</p>
+              <ul className="mt-1 space-y-2 text-neutral-600">
+                {outcome.needsUtility.map((incentive) => (
+                  <li key={incentive.id}>
+                    <span className="text-neutral-900">{incentive.name}</span> —{" "}
+                    {incentive.amountLabel}
+                    <SourceLine
+                      source={incentive.source}
+                      checkedAt={incentive.checkedAt}
+                      className="mt-1"
+                    />
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs text-neutral-500">
+                Pick the utility that serves your home to check these. We still
+                count one program per family.
+              </p>
+            </div>
+          )}
 
           {outcome.needsIncome.length > 0 && (
             <div className="mt-3">
