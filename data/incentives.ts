@@ -1,6 +1,7 @@
 import type { Source } from "./sources";
 import { CHECKED_AT, SOURCES } from "./source-registry";
 import type { StateCode } from "./states";
+import type { UtilityId } from "./utilities";
 
 /**
  * The single typed incentive file.
@@ -18,6 +19,8 @@ import type { StateCode } from "./states";
  * - Year-specific terms live in `yearTerms`. Where a publisher has not posted
  *   an amount for a year, list that year in `amountNotPosted`. Never reuse the
  *   other year's figure.
+ * - Utility-specific terms live in `utilityTerms`. A record with `utilities`
+ *   applies only to those utility IDs; omit it for statewide programs.
  */
 
 export type IncomeTier = "low" | "moderate" | "above" | "unknown";
@@ -38,6 +41,13 @@ export type InstallYear = 2026 | 2027;
 export type YearTerms = {
   calculation: Calculation;
   amountLabel: string;
+  statusNote?: string;
+};
+
+/** Terms that replace the base fields for one utility. */
+export type UtilityTerms = {
+  calculation: Calculation;
+  amountLabel?: string;
   statusNote?: string;
 };
 
@@ -77,6 +87,10 @@ export type Incentive = {
   config?: SystemConfig;
   /** Terms for a given install year. A year not listed uses the base fields. */
   yearTerms?: Partial<Record<InstallYear, YearTerms>>;
+  /** Utility IDs this program serves. Omit for statewide or federal programs. */
+  utilities?: UtilityId[];
+  /** Terms for a given utility, applied after the year terms. */
+  utilityTerms?: Partial<Record<UtilityId, UtilityTerms>>;
   /** Years where the publisher has not posted an amount. Listed, not counted. */
   amountNotPosted?: InstallYear[];
   /** A second page that supports a figure on this record. */
@@ -95,6 +109,24 @@ export type Incentive = {
 
 const ALL_TIERS: IncomeTier[] = ["low", "moderate", "above", "unknown"];
 const LOW_AND_MODERATE: IncomeTier[] = ["low", "moderate"];
+
+const MA_MASS_SAVE_UTILITIES: UtilityId[] = [
+  "ma-berkshire-gas",
+  "ma-cape-light",
+  "ma-eversource",
+  "ma-liberty",
+  "ma-national-grid",
+  "ma-unitil",
+];
+
+const NY_CLEAN_HEAT_UTILITIES: UtilityId[] = [
+  "ny-central-hudson",
+  "ny-con-edison",
+  "ny-national-grid",
+  "ny-nyseg",
+  "ny-orange-rockland",
+  "ny-rge",
+];
 
 export const FEDERAL_TAX_CREDIT: Incentive = {
   id: "fed-25c-heat-pump",
@@ -154,10 +186,43 @@ export const INCENTIVES: Incentive[] = [
     group: "ny-primary",
     measure: "heat_pump",
     amountLabel:
-      "Up to $12,000, or up to $14,000 in a Disadvantaged Community. Con Edison: up to $10,000, or up to $11,000 in a Disadvantaged Community. Amounts vary by utility.",
+      "Up to $12,000 for Central Hudson, National Grid, NYSEG, Orange & Rockland or RG&E. Up to $10,000 for Con Edison. Disadvantaged Community amounts are higher and vary by utility.",
     calculation: { kind: "fixed", value: 12000 },
     incomeTiers: ALL_TIERS,
     requiresExistingSystem: true,
+    utilities: NY_CLEAN_HEAT_UTILITIES,
+    utilityTerms: {
+      "ny-central-hudson": {
+        calculation: { kind: "fixed", value: 12000 },
+        amountLabel:
+          "Up to $12,000 for Central Hudson customers. The page does not list a separate Disadvantaged Community amount.",
+      },
+      "ny-con-edison": {
+        calculation: { kind: "fixed", value: 10000 },
+        amountLabel:
+          "Up to $10,000 for Con Edison customers, or up to $11,000 in a Disadvantaged Community. Con Edison deducts the rebate from the installation cost.",
+      },
+      "ny-national-grid": {
+        calculation: { kind: "fixed", value: 12000 },
+        amountLabel:
+          "Up to $12,000 for National Grid customers, or up to $14,000 in a Disadvantaged Community.",
+      },
+      "ny-nyseg": {
+        calculation: { kind: "fixed", value: 12000 },
+        amountLabel:
+          "Up to $12,000 for NYSEG customers, or up to $13,000 in a Disadvantaged Community.",
+      },
+      "ny-orange-rockland": {
+        calculation: { kind: "fixed", value: 12000 },
+        amountLabel:
+          "Up to $12,000 for Orange & Rockland customers, or up to $14,000 in a Disadvantaged Community.",
+      },
+      "ny-rge": {
+        calculation: { kind: "fixed", value: 12000 },
+        amountLabel:
+          "Up to $12,000 for RG&E customers, or up to $13,000 in a Disadvantaged Community.",
+      },
+    },
     status: "open",
     eligibility:
       "Residential 1-4 family building. Customer of Central Hudson, Con Edison, National Grid, NYSEG, Orange & Rockland or RG&E. Cold-climate heat pump sized to the full load, installed by a NYS Clean Heat participating contractor.",
@@ -260,6 +325,7 @@ export const INCENTIVES: Incentive[] = [
     incomeTiers: ALL_TIERS,
     requiresExistingSystem: true,
     config: "whole-home",
+    utilities: MA_MASS_SAVE_UTILITIES,
     status: "open",
     eligibility:
       "Heat pump is the sole heating and cooling source. ENERGY STAR cold climate unit on the Mass Save list, installed by a Heat Pump Installer Network contractor, with weatherization and a signed verification form. Electric Sponsor covers oil, propane and electric resistance; gas Sponsor covers natural gas.",
@@ -289,6 +355,7 @@ export const INCENTIVES: Incentive[] = [
     incomeTiers: ALL_TIERS,
     requiresExistingSystem: true,
     config: "partial",
+    utilities: MA_MASS_SAVE_UTILITIES,
     status: "open",
     eligibility:
       "An existing boiler or furnace stays in place as backup. An integrated control is required for fossil fuel zones. ENERGY STAR cold climate unit, installed by a Heat Pump Installer Network contractor.",
@@ -316,6 +383,7 @@ export const INCENTIVES: Incentive[] = [
     calculation: { kind: "per_ton", perTon: 250, cap: 2500 },
     incomeTiers: ALL_TIERS,
     requiresExistingSystem: false,
+    utilities: MA_MASS_SAVE_UTILITIES,
     amountNotPosted: [2027],
     status: "open",
     eligibility:
@@ -336,6 +404,7 @@ export const INCENTIVES: Incentive[] = [
     incomeTiers: LOW_AND_MODERATE,
     requiresDisplacedFuel: ["oil", "propane", "electric_resistance"],
     config: "whole-home",
+    utilities: MA_MASS_SAVE_UTILITIES,
     status: "open",
     eligibility:
       "Income-qualified households in a 1-4 unit home. For the 2026-27 season the limits are, for example, $53,586 to $71,447 for 1 person and $103,050 to $137,399 for 4 people; below those ranges the no-cost Income Eligible Program applies. Pre-existing fuel must be oil, propane or electric resistance. Homes heated with natural gas are not eligible for enhanced heat pump incentives.",
@@ -416,6 +485,7 @@ export const INCENTIVES: Incentive[] = [
       "$750 per heating ton at 5°F for a cold-climate air-source heat pump. $1,500 per heating ton with the natural gas bonus. A standard air-source heat pump gets $300 per cooling ton, or $600 with the bonus. A mini-split for one room or an addition gets a flat $500. No published cap; the rebate cannot exceed the invoiced cost. Invoices and installations must be complete by Dec 31, 2026.",
     calculation: { kind: "per_ton", perTon: 750 },
     incomeTiers: ALL_TIERS,
+    utilities: ["co-xcel"],
     amountNotPosted: [2027],
     status: "open",
     statusNote:
@@ -439,6 +509,7 @@ export const INCENTIVES: Incentive[] = [
     calculation: { kind: "per_ton", perTon: 1500 },
     incomeTiers: ALL_TIERS,
     requiresDisplacedFuel: ["gas"],
+    utilities: ["co-xcel"],
     amountNotPosted: [2027],
     status: "open",
     statusNote:
@@ -503,6 +574,7 @@ export const INCENTIVES: Incentive[] = [
       "Air-source heat pump $300 (SEER2 15.2 to 15.99 or higher). Ductless mini-split $350. Ground-source heat pump $200 to $300.",
     calculation: { kind: "fixed", value: 300 },
     incomeTiers: ALL_TIERS,
+    utilities: ["mi-consumers"],
     status: "open",
     eligibility:
       "Consumers Energy residential customers. Equipment must meet the listed efficiency levels and be installed by a participating contractor, who files the paperwork for you.",
@@ -523,6 +595,7 @@ export const INCENTIVES: Incentive[] = [
     incomeTiers: ALL_TIERS,
     requiresDisplacedFuel: ["electric_resistance"],
     requiresExistingSystem: true,
+    utilities: ["mi-dte"],
     status: "open",
     eligibility:
       "DTE residential electric customers replacing electric heating. Single-family home, not new construction, participating contractor. Funds are first come, first served.",
