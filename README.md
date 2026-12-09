@@ -51,8 +51,9 @@ the backup; use Cloudflare for the public site.
 
 - `data/incentives.ts` — **the one typed incentive file.** Every record has
   `amountLabel` (publisher wording), `calculation`, `incomeTiers`, `status`,
-  `eligibility`, `source` and `checkedAt`. Only `open` records with a calculable
-  amount enter a total.
+  `eligibility`, `source` and `checkedAt`. Year-specific terms go in `yearTerms`.
+  A year the publisher has not priced goes in `amountNotPosted`. Only `open`
+  records with a calculable amount for the selected year enter a total.
 - `data/costs.ts` — installed cost model constants and the published anchors.
 - `data/states.ts` — ZIP prefix ranges, wage areas, BLS median wages.
 - `data/source-registry.ts` — every source URL in one place.
@@ -110,14 +111,16 @@ ZIP matching, all 50 states. We do not call it and have no key.
 Results are shareable. The calculator writes and reads:
 
 ```
-?zip=11215&sqft=1800&fuel=gas&replacing=1&income=moderate&design=whole-home
+?zip=11215&sqft=1800&fuel=gas&replacing=1&income=moderate&design=whole-home&year=2026
 ```
 
-Use `tons=3` instead of `sqft`. `income` is `low`, `moderate`, `above` or
+Use `tons=3` instead of `sqft`. `year` is `2026` or `2027`, and changes which
+rebate amounts apply. A program with no published amount for that year is listed
+but not counted. `income` is `low`, `moderate`, `above` or
 `unknown`. `design` is `whole-home`, `partial` or `unsure`, and only changes the
 result in Massachusetts, where Mass Save pays a different rate for a whole-home
 system and for one that keeps the old system as backup. The rebate finder uses
-`?zip=80202&income=low`.
+`?zip=80202&income=low`. It also accepts `year` and passes it to the calculator.
 
 ### Ads and the quote button
 
@@ -136,13 +139,15 @@ We read these pages on **2026-12-09**:
 
 - IRS 25C page and the IRS OBBB FAQ. **The federal 25C credit no longer applies
   to property placed in service after December 31, 2025.** The site therefore
-  shows `$0` for a 2026 installation, with the IRS text and the 30% / $1,200 /
-  $2,000 rules as history. This was a change from the original brief, which
-  assumed the credit was still live.
+  shows `$0` for a 2026 or later installation, with the IRS text and the 30% /
+  $1,200 / $2,000 rules as history. This was a change from the original brief,
+  which assumed the credit was still live.
 - DOE Home Energy Rebates page (status, HOMES and HEEHR names and caps).
 - NYS Clean Heat all rebates; NYSERDA EmPower+.
 - Mass Save air source heat pumps (2026 whole-home, partial-home and basic
-  amounts, 2027 step-down) and the enhanced-offer income limits.
+  amounts, plus the published 2027 whole-home and partial-home rates of $2,350
+  and $1,000 per ton, both capped at $7,500) and the enhanced-offer income
+  limits.
 - Consumers Energy and DTE heat pump rebates in Michigan.
 - California Energy Commission IRA rebate page (HEEHRA Phase I fully reserved).
 - Colorado Energy Office heat pump tax credit and single-family HEAR pages.
@@ -160,6 +165,8 @@ We read these pages on **2026-12-09**:
 
 Also shown on `/heat-pump-cost-data`. Full list in `lib/unverified.ts`:
 
+- 2027 amounts for Xcel Energy Colorado, the Colorado heat pump tax credit and
+  the Mass Save basic rebate. These publishers have not posted them.
 - Whether each state has applied DOE Program Notice 26-2 (no fuel-switching).
 - TECH Clean California San Fernando Valley amounts and ZIP list.
 - Any consumer HOMES rebate in New York.
@@ -175,9 +182,8 @@ Also shown on `/heat-pump-cost-data`. Full list in `lib/unverified.ts`:
 
 ## What the owner needs to do
 
-1. Decide whether to keep the federal credit shown as ended. It is correct for
-   installs after Dec 31, 2025. If they want a 2025-install mode, add an install
-   year input.
+1. Keep the federal credit shown as ended. The calculator now has a 2026/2027
+   install year; a 2025 mode would need a third year and the 2025 amounts.
 2. Attach an installer lead network and set `NEXT_PUBLIC_LEAD_URL`.
 3. Attach an ad network and set `NEXT_PUBLIC_AD_NETWORK` / `NEXT_PUBLIC_AD_CLIENT`,
    then add the script in `app/layout.tsx`.
