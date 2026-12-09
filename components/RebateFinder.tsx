@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { AdSlot } from "@/components/AdSlot";
 import { SourceLine } from "@/components/SourceLine";
@@ -44,6 +44,9 @@ export function RebateFinder() {
   const [income, setIncome] = useState<IncomeTier>("unknown");
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<Found | null>(null);
+  const [moveToResults, setMoveToResults] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const run = useCallback((zipValue: string, tier: IncomeTier, writeUrl: boolean) => {
     setError(null);
@@ -57,6 +60,7 @@ export function RebateFinder() {
       setFound(null);
       return;
     }
+    setMoveToResults(true);
     setFound({
       zip: lookup.zip,
       state: lookup.state,
@@ -88,6 +92,16 @@ export function RebateFinder() {
     window.addEventListener("popstate", readUrl);
     return () => window.removeEventListener("popstate", readUrl);
   }, [readUrl]);
+
+  // A result can sit below the form. On a phone, bring it into view and put
+  // focus on its first heading so keyboard and screen reader users land there.
+  useEffect(() => {
+    if (found && moveToResults) {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      headingRef.current?.focus({ preventScroll: true });
+      setMoveToResults(false);
+    }
+  }, [found, moveToResults]);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -163,7 +177,7 @@ export function RebateFinder() {
       </form>
 
       {found ? (
-        <div className="space-y-5">
+        <div ref={resultsRef} className="scroll-mt-4 space-y-5">
           <p className="text-sm text-neutral-600">
             Showing federal, state and large-utility programs for {found.stateName},
             ZIP {found.zip}.
@@ -176,7 +190,12 @@ export function RebateFinder() {
           </Link>
 
           <section aria-labelledby="federal-heading" className="space-y-3">
-            <h2 id="federal-heading" className="text-xl font-bold">
+            <h2
+              id="federal-heading"
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-xl font-bold focus:outline-none"
+            >
               Federal
             </h2>
             {federal.map((program) => (
