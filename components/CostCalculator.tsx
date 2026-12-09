@@ -252,7 +252,7 @@ export function CostCalculator() {
                 className="mt-1 w-full max-w-[12rem] rounded-lg border border-neutral-300 px-3 py-3 text-lg tabular-nums"
               />
               {zipError ? (
-                <p id={ids.zipError} className="mt-1 text-sm text-red-700">
+                <p id={ids.zipError} role="alert" className="mt-1 text-sm text-red-700">
                   {zipError}
                 </p>
               ) : null}
@@ -418,7 +418,7 @@ export function CostCalculator() {
             </div>
 
             {error ? (
-              <p id={ids.sizeError} className="text-sm text-red-700">
+              <p id={ids.sizeError} role="alert" className="text-sm text-red-700">
                 {error}
               </p>
             ) : null}

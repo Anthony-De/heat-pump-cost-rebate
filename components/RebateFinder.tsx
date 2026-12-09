@@ -150,7 +150,7 @@ export function RebateFinder() {
           </div>
         </div>
         {error ? (
-          <p id={errorId} className="mt-2 text-sm text-red-700">
+          <p id={errorId} role="alert" className="mt-2 text-sm text-red-700">
             {error}
           </p>
         ) : null}
@@ -168,6 +168,12 @@ export function RebateFinder() {
             Showing federal, state and large-utility programs for {found.stateName},
             ZIP {found.zip}.
           </p>
+          <Link
+            href={`/heat-pump-cost-calculator/?zip=${found.zip}&income=${found.income}`}
+            className="inline-block rounded-lg bg-[var(--color-accent)] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0b5637]"
+          >
+            Estimate my net cost for ZIP {found.zip}
+          </Link>
 
           <section aria-labelledby="federal-heading" className="space-y-3">
             <h2 id="federal-heading" className="text-xl font-bold">

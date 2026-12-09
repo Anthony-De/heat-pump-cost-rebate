@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { SourceLine } from "@/components/SourceLine";
 import { COST_MODEL, sizeWarning } from "@/data/costs";
 import {
@@ -70,6 +71,16 @@ export function Results({ result }: { result: Result }) {
           rebates ={" "}
           <span className="font-semibold tabular-nums">{usd(netAverage)}</span> net.
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <CopyLinkButton />
+        <Link
+          href={`/heat-pump-rebate/?zip=${result.zip}&income=${result.income}`}
+          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium hover:bg-neutral-50"
+        >
+          See every program for ZIP {result.zip}
+        </Link>
       </div>
 
       <div className="rounded-xl border border-[var(--color-line)] bg-white">
