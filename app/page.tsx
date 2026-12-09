@@ -118,12 +118,18 @@ export default function HomePage() {
               {usd(COST_MODEL.baseAverage)} average and {usd(COST_MODEL.baseHigh)} high
               for a whole-home ducted heat pump in an existing home, used at a{" "}
               {COST_MODEL.referenceTons}-ton reference size. That is NEEP market data,
-              in {COST_MODEL.priceYear} dollars.
+              in {COST_MODEL.priceYear} dollars. We then adjust it to{" "}
+              {COST_MODEL.priceIndex.currentPeriod} dollars with the CPI-U (factor{" "}
+              {COST_MODEL.priceIndex.factor.toFixed(3)}).
             </p>
             <SourceLine
               source={COST_MODEL.sources.base}
               checkedAt={COST_MODEL.checkedAt}
               className="mt-2"
+            />
+            <SourceLine
+              source={COST_MODEL.priceIndex.source}
+              checkedAt={COST_MODEL.priceIndex.checkedAt}
             />
           </li>
           <li className="rounded-xl border border-[var(--color-line)] bg-white p-4">
