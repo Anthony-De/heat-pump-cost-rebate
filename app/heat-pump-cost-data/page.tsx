@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SourceLine } from "@/components/SourceLine";
 import { COST_ANCHORS, COST_MODEL } from "@/data/costs";
 import { INCENTIVES, DATA_LAST_CHECKED } from "@/data/incentives";
 import { NATIONAL_WAGE, WAGE_AREAS } from "@/data/states";
@@ -41,9 +42,11 @@ export default function CostDataPage() {
           Installed cost ranges
         </h2>
         <p className="mt-2 max-w-3xl text-sm text-neutral-700">
-          The model starts from the first row. The other rows are published
-          cross-checks, or published extras we do not add to the estimate. On a
-          phone, scroll each table sideways to see every column.
+          The model starts from the first row, published in 2024 dollars. It
+          adjusts that row to {COST_MODEL.priceIndex.currentPeriod} dollars with the CPI-U,
+          then scales it. The other rows are published cross-checks, or published
+          extras we do not add to the estimate. On a phone, scroll each table
+          sideways to see every column.
         </p>
         <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--color-line)] bg-white">
           <table className="w-full min-w-[52rem] border-collapse text-sm">
@@ -109,8 +112,26 @@ export default function CostDataPage() {
             {usd(COST_MODEL.baseLow)} low, {usd(COST_MODEL.baseAverage)} average,{" "}
             {usd(COST_MODEL.baseHigh)} high for a ducted whole-home replacement in
             an existing home, used at a {COST_MODEL.referenceTons}-ton reference
-            size. Figures are in {COST_MODEL.priceYear} dollars.
+            size. Figures are in {COST_MODEL.priceYear} dollars; the next step
+            converts them.
           </p>
+          <p className="mt-2">
+            <span className="font-medium text-neutral-900">Price level:</span> the
+            NEEP range is in {COST_MODEL.priceYear} dollars. We multiply it by{" "}
+            {COST_MODEL.priceIndex.factor.toFixed(3)} to get{" "}
+            {COST_MODEL.priceIndex.currentPeriod} dollars. The factor is the CPI-U
+            all-items index for {COST_MODEL.priceIndex.currentPeriod} (
+            {COST_MODEL.priceIndex.currentIndex}) divided by the{" "}
+            {COST_MODEL.priceIndex.basePeriod} ({COST_MODEL.priceIndex.baseIndex}),
+            series {COST_MODEL.priceIndex.seriesId}. October 2026 was the latest
+            month published when we checked. CPI-U is a national, general price
+            index, not a construction-specific or Northeast index.
+          </p>
+          <SourceLine
+            source={COST_MODEL.priceIndex.source}
+            checkedAt={COST_MODEL.priceIndex.checkedAt}
+            className="mt-2"
+          />
           <p className="mt-2">
             <span className="font-medium text-neutral-900">Input:</span> square
             feet converts to tons at {COST_MODEL.sqftPerTon} sq ft per ton. DOE
