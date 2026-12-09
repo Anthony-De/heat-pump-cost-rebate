@@ -5,17 +5,37 @@ import { CHECKED_AT, SOURCES } from "./source-registry";
  *
  * Base range comes from NEEP's Northeast market assessment (Table 8), which
  * reports installed costs for whole-home centrally ducted air-source heat pumps
- * in existing homes, normalized to 2024 dollars. It is the most recent
+ * in existing homes, normalized to 2024 dollars. The model adjusts that base to
+ * October 2026 dollars with the CPI-U (see COST_MODEL.priceIndex). It is the most recent
  * published range we could read that matches a real replacement project.
  *
  * This is an ESTIMATE, never a quote. See /heat-pump-cost-data for every number
  * and its source.
  */
+
+/**
+ * CPI-U, all items, U.S. city average, not seasonally adjusted (series
+ * CUUR0000SA0). The 2024 annual average is the base year for NEEP's 2024
+ * dollars. October 2026 was the latest month published when we checked.
+ */
+const PRICE_INDEX = {
+  seriesId: "CUUR0000SA0",
+  basePeriod: "2024 annual average",
+  baseIndex: 313.689,
+  currentPeriod: "October 2026",
+  currentIndex: 337.511,
+  factor: 337.511 / 313.689,
+  source: SOURCES.blsCpi,
+  checkedAt: CHECKED_AT,
+} as const;
+
 export const COST_MODEL = {
   /** Reference system size that the base range describes. */
   referenceTons: 3,
   currency: "USD" as const,
   priceYear: 2024,
+  /** Converts the 2024 base range to October 2026 dollars. */
+  priceIndex: PRICE_INDEX,
   /** NEEP Table 8, whole-home centrally ducted HP only (existing homes). */
   baseLow: 12000,
   baseAverage: 20000,
@@ -54,7 +74,7 @@ export const COST_ANCHORS = [
     typicalHigh: 22000,
     high: 28000,
     unit: "per home, 2024 USD",
-    note: "The base range used by this calculator. Northeast projects.",
+    note: "The base range used by this calculator. Northeast projects. The model adjusts it to October 2026 dollars with the CPI-U.",
     source: SOURCES.neep,
     checkedAt: CHECKED_AT,
   },
