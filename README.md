@@ -66,9 +66,11 @@ the backup; use Cloudflare for the public site.
 
 Base range $12,000 / $20,000 / $28,000 for a whole-home ducted replacement in an
 existing home (NEEP, 2024 dollars), used at a 3-ton reference size. Multiply by
-`tons / 3`. Then move the labor share (28%, from Massachusetts invoice data) by
-the ratio of the local installer median wage to the national median ($61,010, BLS
-OEWS May 2025). Round to $100. The result is labelled an estimate everywhere.
+the CPI-U factor (337.511 / 313.689 = 1.076; BLS series CUUR0000SA0; 2024 annual
+average to October 2026) to get October 2026 dollars. Then multiply by `tons / 3`.
+Then move the labor share (28%, from Massachusetts invoice data) by the ratio of
+the local installer median wage to the national median ($61,010, BLS OEWS May
+2025). Round to $100. The result is labelled an estimate everywhere.
 
 The model is built for 1.5 to 6 tons. The calculator never caps the size: it uses
 the real tonnage, rounds to the nearest half ton, and shows a warning when the
@@ -160,6 +162,9 @@ We read these pages on **2026-12-09**:
 - Massachusetts EEAC invoice study Table 38 ($6,560/ton; 28% labor).
 - BLS OEWS May 2025 wages for SOC 49-9021, read via O*NET OnLine local wage
   tables, national and the five states plus their large metros.
+- BLS CPI-U series CUUR0000SA0, all items, U.S. city average, not seasonally
+  adjusted: 2024 annual average 313.689 and October 2026 337.511. The factor is
+  1.076. October 2026 was the latest month published when we checked.
 
 ## What we could not verify
 
@@ -177,6 +182,8 @@ Also shown on `/heat-pump-cost-data`. Full list in `lib/unverified.ts`:
 - Electrical panel upgrade cost (about $2,400 in one secondary report; source not
   read).
 - A ductless and first-time-install cost model.
+- A construction-specific price index for heat pump work. We use the general
+  CPI-U (all items).
 - Any AHRI certificate requirement for 25C.
 - Area median income by ZIP (HUD lookup not built; the user picks a tier).
 
