@@ -52,6 +52,14 @@ export const SOURCES = {
     name: "Colorado Energy Office — Heat Pump Tax Credits",
     url: "https://energyoffice.colorado.gov/hptc",
   },
+  xcelCoSummary: {
+    name: "Xcel Energy — 2026 Rebate Summary, Colorado residential (effective Oct 1, 2026)",
+    url: "https://xcelnew.my.salesforce.com/sfc/p/1U0000011ttV/a/R300000VaKHh/LOhy1LXjBUFmC3Wtx5nXUMWKdLrID1qbswR8JUCuM8Q",
+  },
+  xcelCoHeatPumps: {
+    name: "Xcel Energy — Heat Pumps, Colorado residential",
+    url: "https://co.my.xcelenergy.com/s/residential/heating-cooling/heat-pumps",
+  },
   coHear: {
     name: "Colorado Energy Office — Home Energy Rebate Program, Single-Family",
     url: "https://energyoffice.colorado.gov/home-energy-rebates-single-family",
