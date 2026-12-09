@@ -69,9 +69,9 @@ function roundTo100(n: number): number {
 /**
  * Installed cost estimate.
  *
- * low/average/high = published base range x (tons / reference tons) x labor
- * factor. The labor factor moves only the labor share of the project, by the
- * ratio of the local median wage to the national median wage.
+ * low/average/high = published base range x CPI-U factor x (tons / reference
+ * tons) x labor factor. The labor factor moves only the labor share of the
+ * project, by the ratio of the local median wage to the national median wage.
  */
 export function estimateCost(tons: number, wageArea: WageArea): CostEstimate {
   const sizeFactor = tons / COST_MODEL.referenceTons;
@@ -82,10 +82,14 @@ export function estimateCost(tons: number, wageArea: WageArea): CostEstimate {
   const baseLow = COST_MODEL.baseLow;
   const baseAverage = COST_MODEL.baseAverage;
   const baseHigh = COST_MODEL.baseHigh;
+  const priceFactor = COST_MODEL.priceIndex.factor;
+  const adjustedLow = baseLow * priceFactor;
+  const adjustedAverage = baseAverage * priceFactor;
+  const adjustedHigh = baseHigh * priceFactor;
 
-  const sizedLow = baseLow * sizeFactor;
-  const sizedAverage = baseAverage * sizeFactor;
-  const sizedHigh = baseHigh * sizeFactor;
+  const sizedLow = adjustedLow * sizeFactor;
+  const sizedAverage = adjustedAverage * sizeFactor;
+  const sizedHigh = adjustedHigh * sizeFactor;
 
   const low = roundTo100(sizedLow * laborFactor);
   const average = roundTo100(sizedAverage * laborFactor);
@@ -113,6 +117,14 @@ export function estimateCost(tons: number, wageArea: WageArea): CostEstimate {
         high: baseHigh,
       },
       {
+        key: "price",
+        label: `Price adjustment to ${COST_MODEL.priceIndex.currentPeriod}`,
+        detail: `${COST_MODEL.priceIndex.basePeriod} CPI-U ${COST_MODEL.priceIndex.baseIndex} to ${COST_MODEL.priceIndex.currentPeriod} ${COST_MODEL.priceIndex.currentIndex} = ${priceFactor.toFixed(3)}x. Values are rounded to $100. US Bureau of Labor Statistics series ${COST_MODEL.priceIndex.seriesId}, all items, not seasonally adjusted.`,
+        low: roundTo100(adjustedLow),
+        average: roundTo100(adjustedAverage),
+        high: roundTo100(adjustedHigh),
+      },
+      {
         key: "size",
         label: `Size adjustment for a ${tons}-ton system`,
         detail: `${tons} tons / ${COST_MODEL.referenceTons} reference tons = ${sizeFactor.toFixed(2)}x. ${
@@ -129,7 +141,7 @@ export function estimateCost(tons: number, wageArea: WageArea): CostEstimate {
       {
         key: "labor",
         label: "Local labor adjustment",
-        detail: `Installer median wage $${wageArea.medianAnnual.toLocaleString(
+        detail: `Installer median wage (BLS OEWS, May 2025) $${wageArea.medianAnnual.toLocaleString(
           "en-US",
         )} vs national $${NATIONAL_WAGE.medianAnnual.toLocaleString("en-US")} = ${wageIndex.toFixed(
           2,
