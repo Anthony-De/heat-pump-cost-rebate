@@ -8,6 +8,7 @@ import type {
 } from "@/data/incentives";
 import { incentivesForState } from "@/data/incentives";
 import { NATIONAL_WAGE, type StateCode, type WageArea } from "@/data/states";
+import type { UtilityId } from "@/data/utilities";
 
 export type CostStep = {
   key: string;
@@ -42,6 +43,8 @@ export type IncentiveOutcome = {
   unavailable: { incentive: Incentive; reason: string }[];
   /** Income-qualified programs the user may want to check. */
   needsIncome: Incentive[];
+  /** Applies, but the user has not picked the utility that serves the home. */
+  needsUtility: Incentive[];
   /** Applies to the state but not to this project (fuel or system rules). */
   notForProject: { incentive: Incentive; reason: string }[];
   /** The program applies, but the publisher has not posted an amount for this year. */
@@ -60,6 +63,8 @@ export type CalcInput = {
   config: SystemConfig | "unsure";
   /** Year of installation. Rebate amounts can change on January 1. */
   installYear: InstallYear;
+  /** Utility ID, "other", "unsure", or "" when the user did not answer. */
+  utility: string;
 };
 
 function roundTo100(n: number): number {
@@ -204,21 +209,31 @@ export function applyIncentives(
   const alternatives: AppliedIncentive[] = [];
   const unavailable: { incentive: Incentive; reason: string }[] = [];
   const needsIncome: Incentive[] = [];
+  const needsUtility: Incentive[] = [];
   const notForProject: { incentive: Incentive; reason: string }[] = [];
   const amountNotPosted: Incentive[] = [];
 
   const byGroup = new Map<string, AppliedIncentive[]>();
 
   for (const base of programs) {
-    const terms = base.yearTerms?.[input.installYear];
-    const incentive: Incentive = terms
+    const yearTerms = base.yearTerms?.[input.installYear];
+    const withYear: Incentive = yearTerms
       ? {
           ...base,
-          calculation: terms.calculation,
-          amountLabel: terms.amountLabel,
-          statusNote: terms.statusNote ?? base.statusNote,
+          calculation: yearTerms.calculation,
+          amountLabel: yearTerms.amountLabel,
+          statusNote: yearTerms.statusNote ?? base.statusNote,
         }
       : base;
+    const utilityTerms = base.utilityTerms?.[input.utility as UtilityId];
+    const incentive: Incentive = utilityTerms
+      ? {
+          ...withYear,
+          calculation: utilityTerms.calculation,
+          amountLabel: utilityTerms.amountLabel ?? withYear.amountLabel,
+          statusNote: utilityTerms.statusNote ?? withYear.statusNote,
+        }
+      : withYear;
 
     if (incentive.status !== "open") {
       unavailable.push({
@@ -292,6 +307,23 @@ export function applyIncentives(
       continue;
     }
 
+    if (incentive.utilities) {
+      if (!input.utility || input.utility === "unsure") {
+        needsUtility.push(incentive);
+        continue;
+      }
+      if (
+        input.utility === "other" ||
+        !incentive.utilities.some((utility) => utility === input.utility)
+      ) {
+        notForProject.push({
+          incentive,
+          reason: "Your selected utility is not this program's utility.",
+        });
+        continue;
+      }
+    }
+
     const amount = amountFor(incentive.calculation, input.tons, installedCost);
     if (amount <= 0) {
       notForProject.push({
@@ -320,6 +352,7 @@ export function applyIncentives(
     alternatives,
     unavailable,
     needsIncome,
+    needsUtility,
     notForProject,
     amountNotPosted,
     total,
